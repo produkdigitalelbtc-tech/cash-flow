@@ -673,10 +673,10 @@
 
     .kpi-link:hover { text-decoration: underline; }
 
-    /* 3 Pembukuan Terpisah Grid (Anti-Tumpuk Vertikal) */
+    /* Buku Kas Terpisah Grid Dinamis (Anti-Tumpuk Vertikal) */
     .books-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 14px;
       margin-bottom: 18px;
     }
@@ -711,9 +711,46 @@
       height: 3.5px;
     }
 
-    .book-accent.kantor { background: linear-gradient(90deg, #133F5D, #3A96D4); }
-    .book-accent.pribadi { background: linear-gradient(90deg, #16A34A, #8FC74A); }
-    .book-accent.kegiatan { background: linear-gradient(90deg, #D97706, #F59E0B); }
+    .book-accent.kantor, .book-accent.navy { background: linear-gradient(90deg, #133F5D, #3A96D4); }
+    .book-accent.pribadi, .book-accent.emerald { background: linear-gradient(90deg, #16A34A, #8FC74A); }
+    .book-accent.kegiatan, .book-accent.amber { background: linear-gradient(90deg, #D97706, #F59E0B); }
+    .book-accent.teal { background: linear-gradient(90deg, #0D9488, #2DD4BF); }
+    .book-accent.purple { background: linear-gradient(90deg, #6D28D9, #8B5CF6); }
+    .book-accent.rose { background: linear-gradient(90deg, #BE123C, #F43F5E); }
+
+    .nav-section-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 10px 6px 12px;
+    }
+    .nav-section-row .nav-section-label { padding: 0; }
+    .nav-manage-btn {
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .nav-manage-btn:hover { background: rgba(255, 255, 255, 0.24); }
+    .book-color-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-navy { background: #3A96D4; }
+    .dot-emerald { background: #8FC74A; }
+    .dot-amber { background: #F59E0B; }
+    .dot-teal { background: #2DD4BF; }
+    .dot-purple { background: #A78BFA; }
+    .dot-rose { background: #FB7185; }
 
     .book-head {
       display: flex;
@@ -988,9 +1025,12 @@
       white-space: nowrap;
     }
 
-    .badge-kantor { background: #E7F2FA; color: #155380; }
-    .badge-pribadi { background: #E9F9EF; color: #167940; }
-    .badge-kegiatan { background: #FEF3DC; color: #B45309; }
+    .badge-kantor, .badge-navy { background: #E7F2FA; color: #155380; }
+    .badge-pribadi, .badge-emerald { background: #E9F9EF; color: #167940; }
+    .badge-kegiatan, .badge-amber { background: #FEF3DC; color: #B45309; }
+    .badge-teal { background: #CCFBF1; color: #0F766E; }
+    .badge-purple { background: #EDE9FE; color: #6D28D9; }
+    .badge-rose { background: #FFE4E6; color: #BE123C; }
     .badge-in { background: var(--emerald-50); color: var(--emerald-600); }
     .badge-out { background: var(--rose-50); color: var(--rose-600); }
     .badge-ok { background: #E9F9EF; color: #167940; }
@@ -1479,19 +1519,11 @@
           Dashboard
         </button>
 
-        <div class="nav-section-label">3 Buku Kas Terpisah</div>
-        <button class="nav-item" data-view="kantor">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg>
-          Keuangan Kantor
-        </button>
-        <button class="nav-item" data-view="pribadi">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
-          Keuangan Pribadi
-        </button>
-        <button class="nav-item" data-view="kegiatan">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          Keuangan Kegiatan
-        </button>
+        <div class="nav-section-row">
+          <div class="nav-section-label">Buku Kas Terpisah</div>
+          <button type="button" class="nav-manage-btn" id="btnSidebarManageBooks">+ Kelola</button>
+        </div>
+        <div id="sidebarBooksList"></div>
 
         <div class="nav-section-label">Analisis &amp; Kontrol</div>
         <button class="nav-item" data-view="riwayat">
@@ -1592,9 +1624,9 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
         Dashboard
       </button>
-      <button class="mob-nav-btn" data-view="kantor">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/></svg>
-        Kas Kantor
+      <button class="mob-nav-btn" id="btnMobBooks">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+        Buku Kas
       </button>
       <button class="mob-nav-btn" data-view="riwayat">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
@@ -1618,12 +1650,12 @@
           <strong style="color:var(--navy-800); font-size:15px;">Menu Lainnya</strong>
           <button class="modal-close" id="btnCloseDrawer">&times;</button>
         </div>
-        <div class="drawer-grid">
-          <button class="drawer-item" data-drawer-view="pribadi">Keuangan Pribadi</button>
-          <button class="drawer-item" data-drawer-view="kegiatan">Keuangan Kegiatan</button>
+        <div class="drawer-grid" id="mobileDrawerGrid">
+          <div id="drawerBooksContainer" style="display:contents;"></div>
+          <button class="drawer-item" id="btnDrawerManageBooks" style="color:var(--sky-600);">+ Kelola Buku Kas</button>
           <button class="drawer-item" data-drawer-view="pengaturan">Pengaturan &amp; WA</button>
           <button class="drawer-item" id="btnDrawerRefresh">Refresh Data</button>
-          <button class="drawer-item" id="btnDrawerLogout" style="grid-column:span 2; color:#DC2626; justify-content:center;">Keluar Sesi Admin</button>
+          <button class="drawer-item" id="btnDrawerLogout" style="color:#DC2626;">Keluar Sesi</button>
         </div>
       </div>
     </div>
@@ -1758,6 +1790,64 @@
     </div>
   </div>
 
+  <!-- Modal Kelola Jenis Buku Kas (Tambah, Edit & Hapus) -->
+  <div id="manageBooksModal" class="modal-backdrop hidden no-print">
+    <div class="modal-dialog" style="max-width:600px;">
+      <div class="modal-head">
+        <h3>Kelola Jenis Buku Kas</h3>
+        <button class="modal-close" id="btnCloseManageBooks">&times;</button>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <div class="field-label" style="margin-bottom:8px;">Daftar Buku Kas Aktif (Klik Edit atau Hapus)</div>
+        <div id="manageBooksListWrap" class="table-wrap" style="max-height:220px; overflow-y:auto;"></div>
+      </div>
+
+      <div style="border-top:1px solid var(--border); padding-top:14px;">
+        <div id="bookFormTitle" style="font-size:14px; font-weight:800; color:var(--navy-800); margin-bottom:10px;">Tambah Buku Kas Baru</div>
+        <form id="bookManageForm" onsubmit="event.preventDefault(); handleSubmitBookForm();">
+          <input type="hidden" id="bmId">
+          <div class="modal-form-grid">
+            <div class="field-group">
+              <label class="field-label">Nama Singkat Kas (dipakai di WA)</label>
+              <input id="bmNama" class="input" type="text" placeholder="Contoh: Toko, Tabungan, Proyek" maxlength="35" required>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Label Tampil di Menu (Opsional)</label>
+              <input id="bmLabel" class="input" type="text" placeholder="Otomatis: Keuangan [Nama]" maxlength="50">
+            </div>
+            <div class="field-group">
+              <label class="field-label">Saldo Awal (Rp)</label>
+              <input id="bmSaldoAwal" class="input num" type="number" value="0" required>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Warna Aksen Kartu</label>
+              <select id="bmWarna" class="select">
+                <option value="navy">Biru Dongker (Navy)</option>
+                <option value="emerald">Hijau Segar (Emerald)</option>
+                <option value="amber">Kuning Emas (Amber)</option>
+                <option value="teal">Toska (Teal)</option>
+                <option value="purple">Ungu Elegan (Purple)</option>
+                <option value="rose">Merah Mawar (Rose)</option>
+              </select>
+            </div>
+            <div class="field-group" style="grid-column:span 2;">
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; color:var(--text-700); cursor:pointer;">
+                <input id="bmSubAcara" type="checkbox" style="width:16px; height:16px;">
+                Aktifkan Rincian per Nama Acara / Proyek (seperti Kas Kegiatan)
+              </label>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button type="button" class="btn btn-outline hidden" id="btnCancelBookEdit" onclick="resetBookForm()">Batal Edit</button>
+            <button type="button" class="btn btn-outline" id="btnDoneManageBooks">Tutup</button>
+            <button type="submit" class="btn btn-primary" id="btnSubmitBookForm">Tambah Buku Kas</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <script>
     // ========================================================================
     // STATE GLOBAL & IN-MEMORY CLIENT CACHE (0-DETIK PINDAH MENU)
@@ -1770,6 +1860,7 @@
       dashboardPeriodVal: getTodayMonthStr(),
       cache: {},
       trxMap: {},
+      books: [],
       categoriesMaster: [],
       activeCharts: [],
       riwayatFilter: {
@@ -1783,12 +1874,8 @@
         dateFrom: '',
         dateTo: ''
       },
-      bookPage: {
-        Kantor: 1,
-        Pribadi: 1,
-        Kegiatan: 1
-      },
-      kegiatanSelectedEvent: 'Semua',
+      bookPage: {},
+      bookSelectedEvent: {},
       reportFilter: {
         mode: 'bulanan',
         dateVal: getTodayDateStr(),
@@ -1801,17 +1888,15 @@
       },
       lastReportData: null,
       pendingDeleteId: '',
+      pendingDeleteType: 'trx',
       qaFile: null
     };
 
     var VIEW_META = {
-      dashboard: { title: 'Dashboard Keuangan', sub: 'Rekap gabungan & pantauan 3 buku kas terpisah otomatis' },
-      kantor: { title: 'Keuangan Kantor', sub: 'Pembukuan & saldo terpisah khusus operasional kantor' },
-      pribadi: { title: 'Keuangan Pribadi', sub: 'Pembukuan & saldo terpisah khusus keuangan pribadi' },
-      kegiatan: { title: 'Keuangan Kegiatan / Kepanitiaan', sub: 'Pembukuan terpisah & rincian saldo per acara' },
+      dashboard: { title: 'Dashboard Keuangan', sub: 'Rekap gabungan & pantauan seluruh buku kas terpisah otomatis' },
       riwayat: { title: 'Riwayat & Koreksi Transaksi', sub: 'Pencarian, filter mendalam, lihat bukti Drive & koreksi data' },
       laporan: { title: 'Laporan & Ekspor PDF / Excel', sub: 'Laporan harian, bulanan, tahunan, per kategori & rekap gabungan' },
-      pengaturan: { title: 'Pengaturan, Kategori & Koneksi WA', sub: 'Saldo awal tiap buku kas, master kategori & uji simulasi WhatsApp' }
+      pengaturan: { title: 'Pengaturan, Buku Kas & Koneksi WA', sub: 'Kelola jenis buku kas, saldo awal, master kategori & uji simulasi WhatsApp' }
     };
 
     // ========================================================================
@@ -1890,7 +1975,8 @@
         'apiLogin', 'apiLogout', 'apiGetDashboard', 'apiGetTransactions',
         'apiUpdateTransaction', 'apiDeleteTransaction', 'apiGetReport',
         'apiGetSettings', 'apiSaveSettings', 'apiAddCategory',
-        'apiToggleCategory', 'apiSimulateWhatsApp', 'apiQuickRecordAI'
+        'apiToggleCategory', 'apiSimulateWhatsApp', 'apiQuickRecordAI',
+        'apiGetBooks', 'apiAddBook', 'apiUpdateBook', 'apiDeleteBook'
       ];
       function makeProxy(okFn, failFn) {
         var obj = {
@@ -1952,7 +2038,10 @@
         });
       }
 
-      // Mobile More Drawer
+      // Mobile More Drawer & Books Button
+      document.getElementById('btnMobBooks').addEventListener('click', function () {
+        document.getElementById('mobileDrawer').classList.remove('hidden');
+      });
       document.getElementById('btnMobMore').addEventListener('click', function () {
         document.getElementById('mobileDrawer').classList.remove('hidden');
       });
@@ -1963,6 +2052,27 @@
         if (item) {
           closeMobileDrawer();
           navigateTo(item.getAttribute('data-drawer-view'));
+        }
+      });
+
+      // Kelola Buku Kas triggers
+      document.getElementById('btnSidebarManageBooks').addEventListener('click', openManageBooksModal);
+      document.getElementById('btnDrawerManageBooks').addEventListener('click', function () {
+        closeMobileDrawer();
+        openManageBooksModal();
+      });
+      document.getElementById('btnCloseManageBooks').addEventListener('click', closeManageBooksModal);
+      document.getElementById('btnDoneManageBooks').addEventListener('click', closeManageBooksModal);
+      document.getElementById('manageBooksListWrap').addEventListener('click', function (e) {
+        var bEdit = e.target.closest('[data-action="edit-book"]');
+        if (bEdit) {
+          startEditBookById(bEdit.getAttribute('data-id'));
+          return;
+        }
+        var bDel = e.target.closest('[data-action="delete-book"]');
+        if (bDel) {
+          openDeleteBookModalById(bDel.getAttribute('data-id'));
+          return;
         }
       });
 
@@ -2029,12 +2139,29 @@
           handleToggleCategory(btnToggleCat.getAttribute('data-id'), btnToggleCat);
           return;
         }
+        var btnManageBooks = e.target.closest('[data-action="open-manage-books"]');
+        if (btnManageBooks) {
+          openManageBooksModal();
+          return;
+        }
+        var btnEditBookInline = e.target.closest('[data-action="edit-book-inline"]');
+        if (btnEditBookInline) {
+          openManageBooksModal(btnEditBookInline.getAttribute('data-id'));
+          return;
+        }
+        var btnDelBookInline = e.target.closest('[data-action="delete-book-inline"]');
+        if (btnDelBookInline) {
+          openDeleteBookModalById(btnDelBookInline.getAttribute('data-id'));
+          return;
+        }
         var evCard = e.target.closest('[data-event-filter]');
         if (evCard) {
-          APP.kegiatanSelectedEvent = evCard.getAttribute('data-event-filter');
-          APP.bookPage.Kegiatan = 1;
-          invalidateCacheKey('book_Kegiatan');
-          loadBookView('Kegiatan', true);
+          var kasTarget = evCard.getAttribute('data-event-kas') || '';
+          if (kasTarget) {
+            APP.bookSelectedEvent[kasTarget] = evCard.getAttribute('data-event-filter');
+            APP.bookPage[kasTarget] = 1;
+            loadBookView(kasTarget, true);
+          }
           return;
         }
       });
@@ -2074,6 +2201,7 @@
           }
           APP.token = res.token;
           APP.ownerName = res.ownerName || 'Admin Keuangan';
+          if (res.books && res.books.length) syncBooksState(res.books);
           document.getElementById('topbarOwner').textContent = APP.ownerName;
           document.getElementById('mobileHeaderTitle').textContent = 'Halo, ' + APP.ownerName;
           if (res.isDefaultPin) {
@@ -2120,10 +2248,85 @@
     }
 
     // ========================================================================
-    // ROUTER & CLIENT-SIDE IN-MEMORY CACHE
+    // ROUTER & DYNAMIC BOOKS STATE
     // ========================================================================
+    function syncBooksState(booksList) {
+      if (!booksList || !booksList.length) return;
+      APP.books = booksList;
+      renderDynamicBookNavs();
+      populateEditKasDropdown();
+    }
+
+    function findAppBook(kasName) {
+      var target = String(kasName || '').trim().toLowerCase();
+      for (var i = 0; i < APP.books.length; i++) {
+        if (APP.books[i].nama.toLowerCase() === target) return APP.books[i];
+      }
+      return null;
+    }
+
+    function getBookAccent(kasName) {
+      var bk = findAppBook(kasName);
+      if (bk && bk.warna) return bk.warna;
+      var low = String(kasName || '').toLowerCase();
+      if (low === 'pribadi') return 'emerald';
+      if (low === 'kegiatan') return 'amber';
+      return 'navy';
+    }
+
+    function getBookBadgeClass(kasName) {
+      return 'badge-' + getBookAccent(kasName);
+    }
+
+    function renderDynamicBookNavs() {
+      var sideWrap = document.getElementById('sidebarBooksList');
+      var drawerWrap = document.getElementById('drawerBooksContainer');
+      if (!sideWrap && !drawerWrap) return;
+
+      var sideHtml = '';
+      var drawerHtml = '';
+      var iconSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>';
+
+      for (var i = 0; i < APP.books.length; i++) {
+        var b = APP.books[i];
+        var viewKey = 'book:' + b.nama;
+        var isAct = APP.currentView === viewKey;
+        sideHtml += '<button class="nav-item ' + (isAct ? 'active' : '') + '" data-view="' + escAttr(viewKey) + '">' +
+          '<span class="book-color-dot dot-' + escAttr(b.warna || 'navy') + '"></span>' +
+          '<span>' + escHtml(b.label) + '</span>' +
+          '</button>';
+        drawerHtml += '<button class="drawer-item" data-drawer-view="' + escAttr(viewKey) + '">' +
+          '<span class="book-color-dot dot-' + escAttr(b.warna || 'navy') + '"></span>' +
+          '<span>' + escHtml(b.label) + '</span>' +
+          '</button>';
+      }
+
+      if (sideWrap) sideWrap.innerHTML = sideHtml;
+      if (drawerWrap) drawerWrap.innerHTML = drawerHtml;
+    }
+
+    function populateEditKasDropdown() {
+      var sel = document.getElementById('editJenisKas');
+      if (!sel) return;
+      var curr = sel.value;
+      var html = '';
+      for (var i = 0; i < APP.books.length; i++) {
+        var b = APP.books[i];
+        html += '<option value="' + escAttr(b.nama) + '">' + escHtml(b.label) + '</option>';
+      }
+      sel.innerHTML = html;
+      if (curr) sel.value = curr;
+    }
+
     function navigateTo(view) {
-      if (!VIEW_META[view]) view = 'dashboard';
+      // Kompatibilitas route singkat lama (kantor/pribadi/kegiatan)
+      if (view === 'kantor' || view === 'pribadi' || view === 'kegiatan') {
+        var matchedLegacy = findAppBook(view);
+        view = matchedLegacy ? ('book:' + matchedLegacy.nama) : 'dashboard';
+      }
+
+      var isBookRoute = String(view || '').indexOf('book:') === 0;
+      if (!isBookRoute && !VIEW_META[view]) view = 'dashboard';
       APP.currentView = view;
 
       // Update active nav styling
@@ -2133,11 +2336,23 @@
       }
       var mobItems = document.querySelectorAll('#mobileBottomNav .mob-nav-btn');
       for (var j = 0; j < mobItems.length; j++) {
-        mobItems[j].classList.toggle('active', mobItems[j].getAttribute('data-view') === view);
+        var mv = mobItems[j].getAttribute('data-view');
+        if (mobItems[j].id === 'btnMobBooks') {
+          mobItems[j].classList.toggle('active', isBookRoute);
+        } else {
+          mobItems[j].classList.toggle('active', mv === view);
+        }
       }
 
-      document.getElementById('topbarTitle').textContent = VIEW_META[view].title;
-      document.getElementById('topbarSub').textContent = VIEW_META[view].sub;
+      if (isBookRoute) {
+        var kasNama = view.substring(5);
+        var bObj = findAppBook(kasNama);
+        document.getElementById('topbarTitle').textContent = bObj ? bObj.label : ('Keuangan ' + kasNama);
+        document.getElementById('topbarSub').textContent = 'Pembukuan & saldo terpisah khusus ' + (bObj ? bObj.label : kasNama);
+      } else {
+        document.getElementById('topbarTitle').textContent = VIEW_META[view].title;
+        document.getElementById('topbarSub').textContent = VIEW_META[view].sub;
+      }
 
       if (!hasBackendConnection()) {
         renderOfflinePreviewState();
@@ -2145,9 +2360,7 @@
       }
 
       if (view === 'dashboard') loadDashboardView(false);
-      else if (view === 'kantor') loadBookView('Kantor', false);
-      else if (view === 'pribadi') loadBookView('Pribadi', false);
-      else if (view === 'kegiatan') loadBookView('Kegiatan', false);
+      else if (isBookRoute) loadBookView(view.substring(5), false);
       else if (view === 'riwayat') loadRiwayatView(false);
       else if (view === 'laporan') loadLaporanView(false);
       else if (view === 'pengaturan') loadPengaturanView(false);
@@ -2171,9 +2384,7 @@
       var view = APP.currentView;
       var unlock = function () { if (btn) btn.disabled = false; };
       if (view === 'dashboard') loadDashboardView(true, unlock);
-      else if (view === 'kantor') loadBookView('Kantor', true, unlock);
-      else if (view === 'pribadi') loadBookView('Pribadi', true, unlock);
-      else if (view === 'kegiatan') loadBookView('Kegiatan', true, unlock);
+      else if (String(view).indexOf('book:') === 0) loadBookView(view.substring(5), true, unlock);
       else if (view === 'riwayat') loadRiwayatView(true, unlock);
       else if (view === 'laporan') loadLaporanView(true, unlock);
       else if (view === 'pengaturan') loadPengaturanView(true, unlock);
@@ -2240,6 +2451,7 @@
             document.getElementById('topbarOwner').textContent = APP.ownerName;
             document.getElementById('mobileHeaderTitle').textContent = 'Halo, ' + APP.ownerName;
           }
+          if (res.books && res.books.length) syncBooksState(res.books);
           updateCategoryDatalist(res.categoriesMaster);
           registerTransactionsMap(res.recentTransactions);
           if (APP.currentView === 'dashboard') renderDashboard(res);
@@ -2255,9 +2467,7 @@
       destroyCharts();
       var bal = data.balances;
       var ps = data.periodSummary;
-      var kKantor = bal.byKas.Kantor;
-      var kPribadi = bal.byKas.Pribadi;
-      var kKegiatan = bal.byKas.Kegiatan;
+      var books = data.books || bal.books || APP.books || [];
 
       var html = '';
 
@@ -2281,12 +2491,12 @@
       html += '  </div>';
       html += '</div>';
 
-      // Row 1: Hero Balance Card (Emerald-Lime -> Deep Navy) + 2 Crisp White KPI Cards (Mirrors Screenshot)
+      // Row 1: Hero Balance Card (Emerald-Lime -> Deep Navy) + 2 Crisp White KPI Cards
       html += '<div class="top-overview-grid">';
       html += '  <div class="hero-balance-card">';
       html += '    <div class="hero-balance-top">';
       html += '      <div>';
-      html += '        <div class="hero-label">Total Saldo Aktif (Rekap Gabungan 3 Kas)</div>';
+      html += '        <div class="hero-label">Total Saldo Aktif (Rekap Gabungan ' + books.length + ' Buku Kas)</div>';
       html += '        <div class="hero-amount num">' + formatRupiah(bal.totalGabungan) + '</div>';
       html += '      </div>';
       html += '      <button class="hero-pill-btn" data-goto="laporan">Ekspor Laporan</button>';
@@ -2310,11 +2520,17 @@
       html += '  </div>';
       html += '</div>';
 
-      // Row 2: 3 Pembukuan Terpisah (Anti-Tercampur, Grid 3 Kolom Sejajar)
+      // Row 2: Buku Kas Terpisah Dinamis (Anti-Tercampur)
+      html += '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">';
+      html += '  <div style="font-size:13px; font-weight:800; color:var(--navy-800);">Buku Kas Terpisah (' + books.length + ')</div>';
+      html += '  <button class="btn btn-outline btn-sm no-print" data-action="open-manage-books">+ Tambah / Kelola Kas</button>';
+      html += '</div>';
       html += '<div class="books-grid">';
-      html += renderBookCardHtml('Kantor', 'Keuangan Kantor', kKantor, 'kantor');
-      html += renderBookCardHtml('Pribadi', 'Keuangan Pribadi', kPribadi, 'pribadi');
-      html += renderBookCardHtml('Kegiatan', 'Keuangan Kegiatan', kKegiatan, 'kegiatan');
+      for (var bi = 0; bi < books.length; bi++) {
+        var bk = books[bi];
+        var st = bal.byKas[bk.nama] || { saldo: bk.saldoAwal, totalMasuk: 0, totalKeluar: 0, jumlahTrx: 0 };
+        html += renderBookCardHtml(bk.nama, bk.label, st, bk.warna || 'navy');
+      }
       html += '</div>';
 
       // Row 3: Charts + Cerulean Blue WhatsApp Automation Card
@@ -2362,10 +2578,10 @@
       renderCategoryChart('chartCategory', data.charts.categories);
     }
 
-    function renderBookCardHtml(kasKey, label, stats, route) {
+    function renderBookCardHtml(kasKey, label, stats, accentColor) {
       return '' +
-        '<div class="book-card" data-goto="' + route + '">' +
-        '  <div class="book-accent ' + route + '"></div>' +
+        '<div class="book-card" data-goto="' + escAttr('book:' + kasKey) + '">' +
+        '  <div class="book-accent ' + escAttr(accentColor || 'navy') + '"></div>' +
         '  <div class="book-head"><span class="book-name">' + escHtml(label) + '</span><span class="book-pill">' + stats.jumlahTrx + ' trx</span></div>' +
         '  <div class="book-saldo num">' + formatRupiah(stats.saldo) + '</div>' +
         '  <div class="book-mini-row">' +
@@ -2392,11 +2608,11 @@
     }
 
     // ========================================================================
-    // VIEW 2-4: BUKU KAS TERPISAH (KANTOR / PRIBADI / KEGIATAN)
+    // VIEW BUKU KAS TERPISAH DINAMIS
     // ========================================================================
     function loadBookView(jenisKas, forceFetch, doneCb) {
       var page = APP.bookPage[jenisKas] || 1;
-      var evFilter = jenisKas === 'Kegiatan' ? APP.kegiatanSelectedEvent : 'Semua';
+      var evFilter = APP.bookSelectedEvent[jenisKas] || 'Semua';
       var cacheKey = 'book_' + jenisKas + '_p' + page + '_ev_' + evFilter;
 
       if (!forceFetch && APP.cache[cacheKey]) {
@@ -2405,7 +2621,7 @@
         return;
       }
 
-      renderLoading('Memuat pembukuan Keuangan ' + jenisKas + '...');
+      renderLoading('Memuat pembukuan ' + jenisKas + '...');
       var dashDone = null;
       var listDone = null;
       var failed = false;
@@ -2413,10 +2629,11 @@
       function tryFinish() {
         if (failed || !dashDone || !listDone) return;
         APP.cache[cacheKey] = { dash: dashDone, list: listDone };
+        if (dashDone.books && dashDone.books.length) syncBooksState(dashDone.books);
         registerTransactionsMap(listDone.items);
         updateCategoryDatalist(dashDone.categoriesMaster);
         if (doneCb) doneCb();
-        if (APP.currentView === jenisKas.toLowerCase()) {
+        if (APP.currentView === 'book:' + jenisKas) {
           renderBookView(jenisKas, dashDone, listDone);
         }
       }
@@ -2439,7 +2656,11 @@
 
     function renderBookView(jenisKas, dash, list) {
       destroyCharts();
-      var bStat = dash.balances.byKas[jenisKas];
+      var bObj = findAppBook(jenisKas);
+      var bStat = dash.balances.byKas[jenisKas] || { saldo: 0, saldoAwal: 0, totalMasuk: 0, totalKeluar: 0, jumlahTrx: 0 };
+      var bookLabel = bObj ? bObj.label : ('Keuangan ' + jenisKas);
+      var usesSub = bObj ? bObj.pakaiSubAcara : false;
+      var selectedEv = APP.bookSelectedEvent[jenisKas] || 'Semua';
       var html = '';
 
       // Top Hero + KPI Khusus Buku Kas Ini (Terisolasi)
@@ -2447,10 +2668,15 @@
       html += '  <div class="hero-balance-card">';
       html += '    <div class="hero-balance-top">';
       html += '      <div>';
-      html += '        <div class="hero-label">Saldo Terpisah — Keuangan ' + escHtml(jenisKas) + '</div>';
+      html += '        <div class="hero-label">Saldo Terpisah — ' + escHtml(bookLabel) + '</div>';
       html += '        <div class="hero-amount num">' + formatRupiah(bStat.saldo) + '</div>';
       html += '      </div>';
-      html += '      <button class="hero-pill-btn" onclick="openReportForKas(\'' + jenisKas + '\')">Laporan ' + escHtml(jenisKas) + '</button>';
+      html += '      <div style="display:flex; gap:6px; flex-wrap:wrap;">';
+      if (bObj) {
+        html += '      <button class="hero-pill-btn" data-action="edit-book-inline" data-id="' + escAttr(bObj.id) + '">Edit Kas</button>';
+      }
+      html += '        <button class="hero-pill-btn" onclick="openReportForKas(\'' + escAttr(jenisKas) + '\')">Laporan</button>';
+      html += '      </div>';
       html += '    </div>';
       html += '    <div class="hero-balance-bottom">';
       html += '      <div class="hero-sub-stat"><span>Saldo Awal</span><strong class="num">' + formatRupiah(bStat.saldoAwal) + '</strong></div>';
@@ -2471,24 +2697,24 @@
       html += '  </div>';
       html += '</div>';
 
-      // Khusus Keuangan Kegiatan: Rincian Saldo per Nama Acara / Kepanitiaan
-      if (jenisKas === 'Kegiatan') {
-        var events = dash.balances.eventRecap || [];
+      // Rincian per Acara / Proyek untuk kas yang mengaktifkan PakaiSubAcara
+      if (usesSub) {
+        var events = (dash.balances.eventRecapByKas && dash.balances.eventRecapByKas[jenisKas]) ? dash.balances.eventRecapByKas[jenisKas] : [];
         html += '<div class="card" style="margin-bottom:16px;">';
         html += '  <div class="card-header">';
-        html += '    <div><div class="card-title">Rincian Saldo per Acara / Kepanitiaan</div><div class="card-subtitle">Klik kartu acara untuk menyaring daftar transaksi acara tersebut</div></div>';
-        if (APP.kegiatanSelectedEvent !== 'Semua') {
-          html += '<button class="btn btn-outline btn-sm" data-event-filter="Semua">Tampilkan Semua Acara</button>';
+        html += '    <div><div class="card-title">Rincian Saldo per Acara / Proyek</div><div class="card-subtitle">Klik kartu untuk menyaring daftar transaksi acara/proyek tersebut</div></div>';
+        if (selectedEv !== 'Semua') {
+          html += '<button class="btn btn-outline btn-sm" data-event-filter="Semua" data-event-kas="' + escAttr(jenisKas) + '">Tampilkan Semua</button>';
         }
         html += '  </div>';
         if (events.length === 0) {
-          html += '<div class="empty-state">Belum ada transaksi kegiatan tercatat. Kirim pesan WA seperti: <em>"Kegiatan HUT RI terima donasi 2jt"</em>.</div>';
+          html += '<div class="empty-state">Belum ada transaksi acara/proyek tercatat pada kas ini.</div>';
         } else {
           html += '<div class="events-grid">';
           for (var i = 0; i < events.length; i++) {
             var ev = events[i];
-            var isAct = APP.kegiatanSelectedEvent === ev.namaKegiatan;
-            html += '<div class="event-card ' + (isAct ? 'active' : '') + '" data-event-filter="' + escAttr(ev.namaKegiatan) + '">';
+            var isAct = selectedEv === ev.namaKegiatan;
+            html += '<div class="event-card ' + (isAct ? 'active' : '') + '" data-event-filter="' + escAttr(ev.namaKegiatan) + '" data-event-kas="' + escAttr(jenisKas) + '">';
             html += '  <div style="font-size:13px; font-weight:800; color:var(--navy-800); margin-bottom:4px;">' + escHtml(ev.namaKegiatan) + '</div>';
             html += '  <div class="num" style="font-size:17px; font-weight:800; color:#B45309; margin-bottom:6px;">' + formatRupiah(ev.saldo) + '</div>';
             html += '  <div style="font-size:11.5px; color:var(--text-500); display:flex; justify-content:space-between;">';
@@ -2505,11 +2731,11 @@
       // Tabel Transaksi Buku Kas Ini
       html += '<div class="card">';
       html += '  <div class="card-header">';
-      html += '    <div><div class="card-title">Buku Kas ' + escHtml(jenisKas) + (jenisKas === 'Kegiatan' && APP.kegiatanSelectedEvent !== 'Semua' ? ' — ' + escHtml(APP.kegiatanSelectedEvent) : '') + '</div>';
+      html += '    <div><div class="card-title">' + escHtml(bookLabel) + (usesSub && selectedEv !== 'Semua' ? ' — ' + escHtml(selectedEv) : '') + '</div>';
       html += '    <div class="card-subtitle">Menampilkan ' + list.total + ' transaksi aktif (pagination murni backend)</div></div>';
       html += '  </div>';
       html += renderTransactionTableHtml(list.items, true);
-      html += renderPaginationHtml(list.page, list.totalPages, list.total, 'changeBookPage(\'' + jenisKas + '\', __PAGE__)');
+      html += renderPaginationHtml(list.page, list.totalPages, list.total, 'changeBookPage(\'' + escAttr(jenisKas) + '\', __PAGE__)');
       html += '</div>';
 
       document.getElementById('viewRoot').innerHTML = html;
@@ -2544,6 +2770,7 @@
           if (doneCb) doneCb();
           APP.cache[cacheKey] = res;
           registerTransactionsMap(res.items);
+          if (res.books && res.books.length) syncBooksState(res.books);
           updateCategoryDatalist(res.categoriesMaster);
           if (APP.currentView === 'riwayat') renderRiwayatView(res);
         })
@@ -2582,9 +2809,9 @@
       html += '      <div class="field-group"><label class="field-label">Cari Kode / Keterangan / WA</label><input id="fSearch" class="input" type="text" placeholder="Ketik kata kunci..." value="' + escAttr(f.search) + '"></div>';
       html += '      <div class="field-group"><label class="field-label">Jenis Keuangan</label><select id="fKas" class="select">';
       html += optionHtml('Semua', 'Semua Buku Kas', f.jenisKas);
-      html += optionHtml('Kantor', 'Keuangan Kantor', f.jenisKas);
-      html += optionHtml('Pribadi', 'Keuangan Pribadi', f.jenisKas);
-      html += optionHtml('Kegiatan', 'Keuangan Kegiatan', f.jenisKas);
+      for (var bi = 0; bi < APP.books.length; bi++) {
+        html += optionHtml(APP.books[bi].nama, APP.books[bi].label, f.jenisKas);
+      }
       html += '      </select></div>';
       html += '      <div class="field-group"><label class="field-label">Tipe</label><select id="fTipe" class="select">';
       html += optionHtml('Semua', 'Semua Tipe', f.tipe);
@@ -2665,6 +2892,7 @@
           if (doneCb) doneCb();
           APP.cache[cacheKey] = res;
           APP.lastReportData = res;
+          if (res.books && res.books.length) syncBooksState(res.books);
           if (APP.currentView === 'laporan') renderLaporanView(res);
         })
         .withFailureHandler(function (err) {
@@ -2719,9 +2947,9 @@
 
       html += '      <div class="field-group"><label class="field-label">Jenis Keuangan</label><select id="repKas" class="select">';
       html += optionHtml('Semua', 'Rekap Gabungan (Semua)', rf.jenisKas);
-      html += optionHtml('Kantor', 'Keuangan Kantor', rf.jenisKas);
-      html += optionHtml('Pribadi', 'Keuangan Pribadi', rf.jenisKas);
-      html += optionHtml('Kegiatan', 'Keuangan Kegiatan', rf.jenisKas);
+      for (var rbi = 0; rbi < APP.books.length; rbi++) {
+        html += optionHtml(APP.books[rbi].nama, APP.books[rbi].label, rf.jenisKas);
+      }
       html += '      </select></div>';
 
       html += '      <div class="field-group"><label class="field-label">Filter Nama Acara (Kegiatan)</label><select id="repEv" class="select">';
@@ -2754,15 +2982,15 @@
       html += '    <div class="book-card" style="cursor:default;"><div class="book-accent kantor"></div><div class="book-name">Selisih Bersih Periode</div><div class="book-saldo num">' + formatRupiah(rep.summary.filteredSelisih) + '</div><div class="cell-sub">Saldo Gabungan Saat Ini: ' + formatRupiah(rep.summary.totalSaldoGabungan) + '</div></div>';
       html += '  </div>';
 
-      // Tabel 1: Rekapitulasi 3 Buku Kas Terpisah + Gabungan
-      html += '  <div class="card-title" style="margin-bottom:10px;">1. Rekapitulasi Seluruh Buku Kas (Kantor, Pribadi, Kegiatan)</div>';
+      // Tabel 1: Rekapitulasi Seluruh Buku Kas Terpisah + Gabungan
+      html += '  <div class="card-title" style="margin-bottom:10px;">1. Rekapitulasi Seluruh Buku Kas Terpisah &amp; Gabungan</div>';
       html += '  <div class="table-wrap" style="margin-bottom:18px;"><table class="data-table"><thead><tr>';
       html += '    <th>Jenis Keuangan</th><th class="text-right">Saldo Awal</th><th class="text-right">Pemasukan Periode</th><th class="text-right">Pengeluaran Periode</th><th class="text-right">Selisih Periode</th><th class="text-right">Saldo Akhir Aktual</th>';
       html += '  </tr></thead><tbody>';
       for (var b = 0; b < rep.bookRecap.length; b++) {
         var bk = rep.bookRecap[b];
         html += '<tr>';
-        html += '  <td><span class="badge badge-' + bk.jenisKas.toLowerCase() + '">Keuangan ' + escHtml(bk.jenisKas) + '</span> <span class="cell-sub">(' + bk.jumlah + ' trx)</span></td>';
+        html += '  <td><span class="badge ' + getBookBadgeClass(bk.jenisKas) + '">' + escHtml(bk.label || ('Keuangan ' + bk.jenisKas)) + '</span> <span class="cell-sub">(' + bk.jumlah + ' trx)</span></td>';
         html += '  <td class="text-right num">' + formatRupiah(bk.saldoAwal) + '</td>';
         html += '  <td class="text-right num txt-in">' + formatRupiah(bk.masuk) + '</td>';
         html += '  <td class="text-right num txt-out">' + formatRupiah(bk.keluar) + '</td>';
@@ -2790,7 +3018,7 @@
         for (var ci = 0; ci < rep.categoryRecap.length; ci++) {
           var cr = rep.categoryRecap[ci];
           html += '<tr>';
-          html += '  <td><span class="badge badge-' + cr.jenisKas.toLowerCase() + '">' + escHtml(cr.jenisKas) + '</span></td>';
+          html += '  <td><span class="badge ' + getBookBadgeClass(cr.jenisKas) + '">' + escHtml(cr.jenisKas) + '</span></td>';
           html += '  <td><span class="badge ' + (cr.tipe === 'Pemasukan' ? 'badge-in' : 'badge-out') + '">' + escHtml(cr.tipe) + '</span></td>';
           html += '  <td style="font-weight:600;">' + escHtml(cr.kategori) + '</td>';
           html += '  <td class="text-right num">' + cr.jumlah + ' trx</td>';
@@ -3038,6 +3266,7 @@
         .withSuccessHandler(function (res) {
           if (doneCb) doneCb();
           APP.cache.pengaturan = res;
+          if (res.books && res.books.length) syncBooksState(res.books);
           if (APP.currentView === 'pengaturan') renderPengaturanView(res);
         })
         .withFailureHandler(function (err) {
@@ -3051,26 +3280,45 @@
       destroyCharts();
       var s = data.settings;
       var h = data.configHealth;
+      var books = data.books || APP.books || [];
       var cats = data.categories || [];
       var logs = data.recentWebhookLogs || [];
 
       var html = '<div class="settings-grid">';
 
-      // Kolom Kiri: Saldo Awal & Pengaturan Umum + Uji Simulasi Pesan WA
+      // Kolom Kiri: Manajemen Jenis Buku Kas + Pengaturan Umum + Uji Simulasi Pesan WA
       html += '<div style="display:flex; flex-direction:column; gap:16px;">';
 
       html += '  <div class="card">';
-      html += '    <div class="card-header"><div><div class="card-title">Pengaturan Pembukuan &amp; Saldo Awal</div><div class="card-subtitle">Atur saldo awal masing-masing buku kas agar perhitungan saldo akhir akurat</div></div></div>';
+      html += '    <div class="card-header">';
+      html += '      <div><div class="card-title">Manajemen Jenis Buku Kas</div><div class="card-subtitle">Tambah buku kas baru, ubah nama/saldo awal, atau hapus buku kas kosong</div></div>';
+      html += '      <button class="btn btn-primary btn-sm" data-action="open-manage-books">+ Tambah Buku Kas</button>';
+      html += '    </div>';
+      html += '    <div class="table-wrap"><table class="data-table"><thead><tr><th>Buku Kas</th><th class="text-right">Saldo Awal</th><th>Sub-Acara</th><th>Aksi</th></tr></thead><tbody>';
+      for (var bi = 0; bi < books.length; bi++) {
+        var bk = books[bi];
+        html += '<tr>';
+        html += '  <td><div style="display:flex; align-items:center; gap:7px;"><span class="book-color-dot dot-' + escAttr(bk.warna || 'navy') + '"></span><strong>' + escHtml(bk.label) + '</strong></div><div class="cell-sub">Kata kunci WA: ' + escHtml(bk.nama) + '</div></td>';
+        html += '  <td class="text-right num">' + formatRupiah(bk.saldoAwal) + '</td>';
+        html += '  <td><span class="badge ' + (bk.pakaiSubAcara ? 'badge-ok' : 'badge-warn') + '">' + (bk.pakaiSubAcara ? 'Aktif' : 'Tidak') + '</span></td>';
+        html += '  <td><div class="action-btns">';
+        html += '    <button class="btn btn-outline btn-sm" data-action="edit-book-inline" data-id="' + escAttr(bk.id) + '">Edit</button>';
+        html += '    <button class="btn btn-danger-soft btn-sm" data-action="delete-book-inline" data-id="' + escAttr(bk.id) + '">Hapus</button>';
+        html += '  </div></td>';
+        html += '</tr>';
+      }
+      html += '    </tbody></table></div>';
+      html += '  </div>';
+
+      html += '  <div class="card">';
+      html += '    <div class="card-header"><div><div class="card-title">Pengaturan Umum Pembukuan</div><div class="card-subtitle">Nama instansi &amp; buku kas default jika lupa disebut di WhatsApp</div></div></div>';
       html += '    <form id="settingsForm" onsubmit="event.preventDefault(); handleSaveSettings();">';
       html += '      <div class="modal-form-grid">';
-      html += '        <div class="field-group" style="grid-column:span 2;"><label class="field-label">Nama Pemilik / Instansi</label><input id="cfgOwner" class="input" type="text" value="' + escAttr(s.namaPemilik) + '" required></div>';
-      html += '        <div class="field-group"><label class="field-label">Saldo Awal Kantor (Rp)</label><input id="cfgSaldoKantor" class="input num" type="number" value="' + s.saldoAwalKantor + '" required></div>';
-      html += '        <div class="field-group"><label class="field-label">Saldo Awal Pribadi (Rp)</label><input id="cfgSaldoPribadi" class="input num" type="number" value="' + s.saldoAwalPribadi + '" required></div>';
-      html += '        <div class="field-group"><label class="field-label">Saldo Awal Kegiatan (Rp)</label><input id="cfgSaldoKegiatan" class="input num" type="number" value="' + s.saldoAwalKegiatan + '" required></div>';
+      html += '        <div class="field-group"><label class="field-label">Nama Pemilik / Instansi</label><input id="cfgOwner" class="input" type="text" value="' + escAttr(s.namaPemilik) + '" required></div>';
       html += '        <div class="field-group"><label class="field-label">Default Kas WA (Jika Lupa Disebut)</label><select id="cfgDefaultKas" class="select">';
-      html += optionHtml('Kantor', 'Keuangan Kantor', s.defaultJenisKas);
-      html += optionHtml('Pribadi', 'Keuangan Pribadi', s.defaultJenisKas);
-      html += optionHtml('Kegiatan', 'Keuangan Kegiatan', s.defaultJenisKas);
+      for (var dbi = 0; dbi < books.length; dbi++) {
+        html += optionHtml(books[dbi].nama, books[dbi].label, s.defaultJenisKas);
+      }
       html += '        </select></div>';
       html += '      </div>';
       html += '      <div style="margin-top:14px; display:flex; justify-content:flex-end;">';
@@ -3113,7 +3361,11 @@
       html += '  <div class="card">';
       html += '    <div class="card-header"><div><div class="card-title">Master Kategori Transaksi</div><div class="card-subtitle">Acuan klasifikasi otomatis AI Gemini &amp; koreksi data</div></div></div>';
       html += '    <form id="addCatForm" onsubmit="event.preventDefault(); handleAddCategory();" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">';
-      html += '      <select id="newCatKas" class="select"><option value="Kantor">Kantor</option><option value="Pribadi">Pribadi</option><option value="Kegiatan">Kegiatan</option><option value="Umum">Umum</option></select>';
+      html += '      <select id="newCatKas" class="select">';
+      for (var cbi = 0; cbi < books.length; cbi++) {
+        html += '<option value="' + escAttr(books[cbi].nama) + '">' + escHtml(books[cbi].nama) + '</option>';
+      }
+      html += '      <option value="Umum">Umum</option></select>';
       html += '      <select id="newCatTipe" class="select"><option value="Pengeluaran">Pengeluaran</option><option value="Pemasukan">Pemasukan</option></select>';
       html += '      <input id="newCatNama" class="input" type="text" placeholder="Nama kategori baru..." required>';
       html += '      <button id="btnAddCat" type="submit" class="btn btn-primary btn-sm">Tambah Kategori</button>';
@@ -3163,10 +3415,7 @@
 
       var payload = {
         namaPemilik: String(document.getElementById('cfgOwner').value || '').trim(),
-        saldoAwalKantor: Number(document.getElementById('cfgSaldoKantor').value || 0),
-        saldoAwalPribadi: Number(document.getElementById('cfgSaldoPribadi').value || 0),
-        saldoAwalKegiatan: Number(document.getElementById('cfgSaldoKegiatan').value || 0),
-        defaultJenisKas: String(document.getElementById('cfgDefaultKas').value || 'Pribadi')
+        defaultJenisKas: String(document.getElementById('cfgDefaultKas').value || '')
       };
 
       getBackendRunner()
@@ -3273,6 +3522,7 @@
       var trx = APP.trxMap[id];
       if (!trx) { showToast('Data transaksi tidak ditemukan di memori.', 'error'); return; }
 
+      populateEditKasDropdown();
       document.getElementById('editTrxId').value = trx.id;
       document.getElementById('editTrxIdDisplay').value = trx.id;
       document.getElementById('editTanggal').value = trx.tanggal;
@@ -3297,8 +3547,10 @@
     }
 
     function toggleEditKegiatanField() {
-      var isKeg = document.getElementById('editJenisKas').value === 'Kegiatan';
-      document.getElementById('editKegiatanWrap').classList.toggle('hidden', !isKeg);
+      var selectedKas = document.getElementById('editJenisKas').value;
+      var bObj = findAppBook(selectedKas);
+      var usesSub = bObj ? bObj.pakaiSubAcara : (selectedKas === 'Kegiatan');
+      document.getElementById('editKegiatanWrap').classList.toggle('hidden', !usesSub);
     }
 
     function closeEditModal() {
@@ -3350,6 +3602,8 @@
     function openDeleteModalById(id) {
       var trx = APP.trxMap[id];
       APP.pendingDeleteId = id;
+      APP.pendingDeleteType = 'trx';
+      document.getElementById('btnConfirmDelete').textContent = 'Ya, Hapus Transaksi';
       var desc = trx
         ? ('Hapus transaksi <strong>' + escHtml(trx.id) + '</strong> (' + escHtml(trx.jenisKas) + ' — ' + formatRupiah(trx.nominal) + ')? Saldo akan otomatis disesuaikan kembali.')
         : ('Hapus transaksi <strong>' + escHtml(id) + '</strong>?');
@@ -3357,17 +3611,62 @@
       document.getElementById('deleteModal').classList.remove('hidden');
     }
 
+    function openDeleteBookModalById(idKas) {
+      var bk = null;
+      for (var i = 0; i < APP.books.length; i++) {
+        if (APP.books[i].id === idKas) { bk = APP.books[i]; break; }
+      }
+      if (!bk) return;
+      APP.pendingDeleteId = idKas;
+      APP.pendingDeleteType = 'book';
+      document.getElementById('btnConfirmDelete').textContent = 'Ya, Hapus Buku Kas';
+      document.getElementById('deleteConfirmText').innerHTML =
+        'Hapus buku kas <strong>' + escHtml(bk.label) + '</strong>? Buku kas hanya dapat dihapus jika tidak lagi memiliki transaksi aktif agar saldo tidak bocor.';
+      document.getElementById('deleteModal').classList.remove('hidden');
+    }
+
     function closeDeleteModal() {
       APP.pendingDeleteId = '';
+      APP.pendingDeleteType = 'trx';
       document.getElementById('deleteModal').classList.add('hidden');
     }
 
     function executeDeleteTransaction() {
       var id = APP.pendingDeleteId;
+      var delType = APP.pendingDeleteType || 'trx';
       if (!id) return;
       var btn = document.getElementById('btnConfirmDelete');
       btn.disabled = true;
       btn.textContent = 'Menghapus...';
+
+      if (delType === 'book') {
+        getBackendRunner()
+          .withSuccessHandler(function (res) {
+            btn.disabled = false;
+            btn.textContent = 'Ya, Hapus Buku Kas';
+            closeDeleteModal();
+            if (res && res.books) syncBooksState(res.books);
+            invalidateAllCaches();
+            if (!document.getElementById('manageBooksModal').classList.contains('hidden')) {
+              renderManageBooksList();
+              resetBookForm();
+            }
+            showToast('Buku kas berhasil dihapus.', 'success');
+            if (String(APP.currentView).indexOf('book:') === 0 && !findAppBook(APP.currentView.substring(5))) {
+              navigateTo('dashboard');
+            } else {
+              navigateTo(APP.currentView);
+            }
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            btn.textContent = 'Ya, Hapus Buku Kas';
+            closeDeleteModal();
+            handleServerError(err, 'Gagal menghapus buku kas.');
+          })
+          .apiDeleteBook(APP.token, id);
+        return;
+      }
 
       getBackendRunner()
         .withSuccessHandler(function () {
@@ -3385,6 +3684,122 @@
           handleServerError(err, 'Gagal menghapus transaksi.');
         })
         .apiDeleteTransaction(APP.token, id);
+    }
+
+    // ========================================================================
+    // MODAL KELOLA JENIS BUKU KAS (TAMBAH, EDIT & HAPUS)
+    // ========================================================================
+    function openManageBooksModal(editBookId) {
+      resetBookForm();
+      renderManageBooksList();
+      if (editBookId) {
+        startEditBookById(editBookId);
+      }
+      document.getElementById('manageBooksModal').classList.remove('hidden');
+    }
+
+    function closeManageBooksModal() {
+      document.getElementById('manageBooksModal').classList.add('hidden');
+    }
+
+    function renderManageBooksList() {
+      var wrap = document.getElementById('manageBooksListWrap');
+      if (!wrap) return;
+      var html = '<table class="data-table"><thead><tr><th>Buku Kas</th><th class="text-right">Saldo Awal</th><th>Aksi</th></tr></thead><tbody>';
+      for (var i = 0; i < APP.books.length; i++) {
+        var b = APP.books[i];
+        html += '<tr>';
+        html += '  <td><div style="display:flex; align-items:center; gap:7px;"><span class="book-color-dot dot-' + escAttr(b.warna || 'navy') + '"></span><strong>' + escHtml(b.label) + '</strong></div><div class="cell-sub">Kata WA: ' + escHtml(b.nama) + (b.pakaiSubAcara ? ' &bull; Sub-Acara Aktif' : '') + '</div></td>';
+        html += '  <td class="text-right num">' + formatRupiah(b.saldoAwal) + '</td>';
+        html += '  <td><div class="action-btns">';
+        html += '    <button type="button" class="btn btn-outline btn-sm" data-action="edit-book" data-id="' + escAttr(b.id) + '">Edit</button>';
+        html += '    <button type="button" class="btn btn-danger-soft btn-sm" data-action="delete-book" data-id="' + escAttr(b.id) + '">Hapus</button>';
+        html += '  </div></td>';
+        html += '</tr>';
+      }
+      html += '</tbody></table>';
+      wrap.innerHTML = html;
+    }
+
+    function startEditBookById(idKas) {
+      var bk = null;
+      for (var i = 0; i < APP.books.length; i++) {
+        if (APP.books[i].id === idKas) { bk = APP.books[i]; break; }
+      }
+      if (!bk) return;
+      document.getElementById('bmId').value = bk.id;
+      document.getElementById('bmNama').value = bk.nama;
+      document.getElementById('bmLabel').value = bk.label;
+      document.getElementById('bmSaldoAwal').value = bk.saldoAwal;
+      document.getElementById('bmWarna').value = bk.warna || 'navy';
+      document.getElementById('bmSubAcara').checked = Boolean(bk.pakaiSubAcara);
+      document.getElementById('bookFormTitle').textContent = 'Edit Buku Kas: ' + bk.nama;
+      document.getElementById('btnSubmitBookForm').textContent = 'Simpan Perubahan Kas';
+      document.getElementById('btnCancelBookEdit').classList.remove('hidden');
+      document.getElementById('bmNama').focus();
+    }
+
+    function resetBookForm() {
+      document.getElementById('bmId').value = '';
+      document.getElementById('bmNama').value = '';
+      document.getElementById('bmLabel').value = '';
+      document.getElementById('bmSaldoAwal').value = '0';
+      document.getElementById('bmWarna').value = 'navy';
+      document.getElementById('bmSubAcara').checked = false;
+      document.getElementById('bookFormTitle').textContent = 'Tambah Buku Kas Baru';
+      document.getElementById('btnSubmitBookForm').textContent = 'Tambah Buku Kas';
+      document.getElementById('btnCancelBookEdit').classList.add('hidden');
+    }
+
+    function handleSubmitBookForm() {
+      var idVal = String(document.getElementById('bmId').value || '').trim();
+      var namaVal = String(document.getElementById('bmNama').value || '').trim();
+      var labelVal = String(document.getElementById('bmLabel').value || '').trim();
+      var saldoVal = Number(document.getElementById('bmSaldoAwal').value || 0);
+      var warnaVal = String(document.getElementById('bmWarna').value || 'navy');
+      var subVal = Boolean(document.getElementById('bmSubAcara').checked);
+
+      if (!namaVal) {
+        showToast('Nama singkat buku kas wajib diisi.', 'error');
+        return;
+      }
+
+      var btn = document.getElementById('btnSubmitBookForm');
+      var isEdit = Boolean(idVal);
+      btn.disabled = true;
+      btn.textContent = isEdit ? 'Menyimpan...' : 'Menambahkan...';
+
+      var payload = {
+        id: idVal,
+        nama: namaVal,
+        label: labelVal || ('Keuangan ' + namaVal),
+        saldoAwal: saldoVal,
+        warna: warnaVal,
+        pakaiSubAcara: subVal
+      };
+
+      var runner = getBackendRunner()
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          if (res && res.books) syncBooksState(res.books);
+          invalidateAllCaches();
+          renderManageBooksList();
+          resetBookForm();
+          showToast(isEdit ? 'Perubahan buku kas berhasil disimpan!' : ('Buku kas "' + namaVal + '" berhasil ditambahkan!'), 'success');
+          if (isEdit && String(APP.currentView).indexOf('book:') === 0 && !findAppBook(APP.currentView.substring(5))) {
+            navigateTo('book:' + namaVal);
+          } else {
+            navigateTo(APP.currentView);
+          }
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = isEdit ? 'Simpan Perubahan Kas' : 'Tambah Buku Kas';
+          handleServerError(err, 'Gagal menyimpan buku kas.');
+        });
+
+      if (isEdit) runner.apiUpdateBook(APP.token, payload);
+      else runner.apiAddBook(APP.token, payload);
     }
 
     function openProofModalById(id) {
@@ -3606,7 +4021,7 @@
 
       for (var i = 0; i < items.length; i++) {
         var t = items[i];
-        var kasCls = 'badge-' + String(t.jenisKas || 'pribadi').toLowerCase();
+        var kasCls = getBookBadgeClass(t.jenisKas);
         var isMasuk = t.tipe === 'Pemasukan';
 
         html += '<tr>';
@@ -3617,7 +4032,7 @@
         html += '      <span class="badge ' + (isMasuk ? 'badge-in' : 'badge-out') + '">' + escHtml(t.tipe) + '</span>';
         html += '    </div>';
         html += '    <div class="cell-sub" style="color:var(--text-700); font-weight:600; margin-top:4px;">' + escHtml(t.kategori) + '</div>';
-        if (t.jenisKas === 'Kegiatan' && t.namaKegiatan && t.namaKegiatan !== '-') {
+        if (t.namaKegiatan && t.namaKegiatan !== '-') {
           html += '  <div class="cell-sub" style="color:#B45309;">Acara: ' + escHtml(t.namaKegiatan) + '</div>';
         }
         html += '  </td>';

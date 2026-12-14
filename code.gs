@@ -17,9 +17,20 @@ var SESSION_TTL_SEC = 21600; // 6 jam
 
 var SHEET_NAMES = {
   TRANSAKSI: 'Transaksi',
+  KAS: 'MasterKas',
   KATEGORI: 'MasterKategori',
   PENGATURAN: 'Pengaturan',
   LOG_WEBHOOK: 'LogWebhook'
+};
+
+var COL_KAS = {
+  ID: 0,         // A: IDKas
+  NAMA: 1,       // B: NamaKas
+  LABEL: 2,      // C: LabelTampil
+  SALDO_AWAL: 3, // D: SaldoAwal
+  WARNA: 4,      // E: WarnaAksen
+  SUB_ACARA: 5,  // F: PakaiSubAcara (Ya / Tidak)
+  STATUS: 6      // G: Status (Aktif / Dihapus)
 };
 
 // Pemetaan Kolom Baku (0-based Index) - Kebal terhadap perubahan teks header di Sheets
@@ -63,7 +74,7 @@ var COL_LOG = {
   CATATAN: 4      // E: Catatan
 };
 
-var VALID_KAS = ['Kantor', 'Pribadi', 'Kegiatan'];
+var DEFAULT_ACCENT_COLORS = ['navy', 'emerald', 'amber', 'purple', 'teal', 'rose'];
 
 // ============================================================================
 // 1. ENTRY POINTS: doGet (Webhook Verify + Web App) & doPost (WhatsApp Webhook)
@@ -327,6 +338,10 @@ function handleWebApiRequest_(body) {
     else if (action === 'apiToggleCategory') data = apiToggleCategory(args[0], args[1]);
     else if (action === 'apiSimulateWhatsApp') data = apiSimulateWhatsApp(args[0], args[1]);
     else if (action === 'apiQuickRecordAI') data = apiQuickRecordAI(args[0], args[1]);
+    else if (action === 'apiGetBooks') data = apiGetBooks(args[0]);
+    else if (action === 'apiAddBook') data = apiAddBook(args[0], args[1]);
+    else if (action === 'apiUpdateBook') data = apiUpdateBook(args[0], args[1]);
+    else if (action === 'apiDeleteBook') data = apiDeleteBook(args[0], args[1]);
     else return { ok: false, error: 'Aksi API tidak dikenal: ' + action };
 
     return { ok: true, data: data };
@@ -427,7 +442,8 @@ function handleIncomingAdminMessage_(msg, replyTo) {
  */
 function processAndSaveWaTransaction_(input) {
   var settings = readSettingsMap_();
-  var defaultKas = sanitizeJenisKas_(settings.DefaultJenisKas || 'Pribadi');
+  var activeBooks = getActiveBooks_();
+  var defaultKas = sanitizeJenisKas_(settings.DefaultJenisKas || '', activeBooks);
   var activeCategories = getActiveCategoriesList_();
 
   var parsed = parseTransactionWithGemini_(
@@ -435,26 +451,30 @@ function processAndSaveWaTransaction_(input) {
     input.mediaBlob || null,
     input.mediaMime || '',
     activeCategories,
-    defaultKas
+    defaultKas,
+    activeBooks
   );
 
   // Fallback parser lokal jika Gemini gagal / belum dikonfigurasi
   if (!parsed || !parsed.nominal || parsed.nominal <= 0) {
     if (input.textBody) {
-      parsed = fallbackParseText_(input.textBody, defaultKas);
+      parsed = fallbackParseText_(input.textBody, defaultKas, activeBooks);
     }
   }
 
   if (!parsed || !parsed.nominal || parsed.nominal <= 0) {
+    var exKas = activeBooks.length ? activeBooks[0].nama : 'Kantor';
     return {
       success: false,
       error: 'Nominal transaksi tidak ditemukan',
-      replyText: 'Transaksi belum dapat dicatat karena nominal tidak terbaca dengan jelas.\n\nContoh format:\n- Kantor beli kertas A4 110rb\n- Pribadi makan siang 45000\n- Kegiatan HUT RI dapat donasi 2jt\n\nAtau kirim foto nota dengan keterangan nominal.'
+      replyText: 'Transaksi belum dapat dicatat karena nominal tidak terbaca dengan jelas.\n\nContoh format:\n- ' + exKas + ' beli kertas A4 110rb\n- Makan siang 45000\n\nAtau kirim foto nota dengan keterangan nominal.'
     };
   }
 
-  var jenisKas = sanitizeJenisKas_(parsed.jenisKas || defaultKas);
-  var namaKegiatan = jenisKas === 'Kegiatan' ? cleanText_(parsed.namaKegiatan || 'Kegiatan Umum', 80) : '-';
+  var jenisKas = sanitizeJenisKas_(parsed.jenisKas || defaultKas, activeBooks);
+  var bookObj = findBookByName_(activeBooks, jenisKas);
+  var usesSub = bookObj ? bookObj.pakaiSubAcara : false;
+  var namaKegiatan = usesSub ? cleanText_(parsed.namaKegiatan || 'Kegiatan Umum', 80) : '-';
   var tipe = parsed.tipe === 'Pemasukan' ? 'Pemasukan' : 'Pengeluaran';
   var kategori = cleanText_(parsed.kategori || (tipe === 'Pemasukan' ? 'Pemasukan Lainnya' : 'Pengeluaran Lainnya'), 60);
   var nominal = Math.abs(Math.round(Number(parsed.nominal) || 0));
@@ -510,16 +530,17 @@ function processAndSaveWaTransaction_(input) {
 
     var balances = computeAllBalances_();
     var bookSaldo = balances.byKas[jenisKas] ? balances.byKas[jenisKas].saldo : 0;
+    var bookLabel = bookObj ? bookObj.label : ('Keuangan ' + jenisKas);
 
     var lines = [
       '*SMART CASH FLOW - TERCATAT*',
       '---------------------------',
       'Kode: ' + trxId,
       'Tanggal: ' + formatIndoDate_(tanggal),
-      'Buku Kas: Keuangan ' + jenisKas
+      'Buku Kas: ' + bookLabel
     ];
-    if (jenisKas === 'Kegiatan' && namaKegiatan && namaKegiatan !== '-') {
-      lines.push('Acara: ' + namaKegiatan);
+    if (usesSub && namaKegiatan && namaKegiatan !== '-') {
+      lines.push('Acara/Sub: ' + namaKegiatan);
     }
     lines.push('Tipe: ' + tipe);
     lines.push('Kategori: ' + kategori);
@@ -557,10 +578,18 @@ function processAndSaveWaTransaction_(input) {
 /**
  * Ekstraksi transaksi menggunakan Google Gemini API (Multimodal: Teks + Foto Nota + PDF).
  */
-function parseTransactionWithGemini_(textBody, mediaBlob, mediaMime, categories, defaultKas) {
+function parseTransactionWithGemini_(textBody, mediaBlob, mediaMime, categories, defaultKas, activeBooks) {
   var apiKey = getProp_('GEMINI_API_KEY', '');
   if (!apiKey) {
     return null;
+  }
+
+  var books = activeBooks || getActiveBooks_();
+  var bookNames = [];
+  var subBooks = [];
+  for (var b = 0; b < books.length; b++) {
+    bookNames.push(books[b].nama);
+    if (books[b].pakaiSubAcara) subBooks.push(books[b].nama);
   }
 
   var model = getProp_('GEMINI_MODEL', DEFAULT_GEMINI_MODEL) || DEFAULT_GEMINI_MODEL;
@@ -574,18 +603,17 @@ function parseTransactionWithGemini_(textBody, mediaBlob, mediaMime, categories,
     'Anda adalah asisten pencatatan akuntansi SMART CASH FLOW untuk 1 Admin di Indonesia.',
     'Tugas Anda: baca pesan teks dan/atau gambar struk/nota/PDF yang dilampirkan, lalu keluarkan HANYA objek JSON valid tanpa markdown.',
     'Hari ini (WIB): ' + todayStr + '.',
-    'Jenis kas yang tersedia HANYA 3 nilai persis: "Kantor", "Pribadi", atau "Kegiatan".',
+    'Jenis kas yang tersedia HANYA nilai persis berikut: ' + bookNames.map(function (x) { return '"' + x + '"'; }).join(', ') + '.',
     'Aturan penentuan jenisKas:',
-    '- Jika menyebut kantor, operasional, proyek, klien, rapat, ATK, gaji karyawan, inventaris -> "Kantor".',
-    '- Jika menyebut kegiatan, acara, panitia, kepanitiaan, event, donasi acara, iuran peserta, baksos, gathering, HUT -> "Kegiatan", dan isi namaKegiatan dengan nama acaranya (jika tidak disebut isi "Kegiatan Umum").',
-    '- Jika menyebut pribadi, makan siang pribadi, belanja rumah, bensin pribadi, keluarga -> "Pribadi".',
+    '- Cocokkan pesan dengan nama/konteks salah satu jenis kas aktif di atas (termasuk jika disebut nama kasnya secara langsung).',
+    (subBooks.length > 0 ? '- Khusus untuk kas [' + subBooks.join(', ') + '], isi kolom namaKegiatan dengan nama acara/proyeknya (jika tidak disebut isi "Kegiatan Umum"). Untuk kas lain isi "-".' : '- Isi namaKegiatan dengan "-".'),
     '- Jika sama sekali tidak ada petunjuk jenis kas, gunakan default: "' + defaultKas + '".',
     'Aturan tipe: "Pemasukan" (terima, masuk, gaji, pendapatan, jual, sponsor, donasi masuk, iuran, bayar klien, transfer masuk) atau "Pengeluaran" (beli, bayar, keluar, belanja, DP, ongkir, biaya, konsumsi, struk belanja).',
     'Daftar kategori acuan:\n' + catNames.join('\n'),
     'Pilih kategori yang paling sesuai dari daftar di atas, atau buat nama kategori singkat yang jelas jika tidak ada yang cocok.',
     'Nominal wajib angka integer murni dalam Rupiah (contoh: 50rb -> 50000, 1.5jt -> 1500000, Rp 125.000 -> 125000). Jika struk memiliki beberapa item, ambil TOTAL AKHIR yang dibayarkan.',
     'Format JSON wajib persis:',
-    '{"jenisKas":"Kantor|Pribadi|Kegiatan","namaKegiatan":"-","tipe":"Pemasukan|Pengeluaran","kategori":"...","nominal":0,"tanggal":"yyyy-MM-dd","keterangan":"ringkasan singkat max 150 karakter"}'
+    '{"jenisKas":"' + bookNames.join('|') + '","namaKegiatan":"-","tipe":"Pemasukan|Pengeluaran","kategori":"...","nominal":0,"tanggal":"yyyy-MM-dd","keterangan":"ringkasan singkat max 150 karakter"}'
   ].join('\n');
 
   var parts = [{ text: systemPrompt + '\n\nPesan Admin: ' + (textBody || '(Tidak ada teks, baca dari gambar/PDF terlampir)') }];
@@ -652,16 +680,32 @@ function parseTransactionWithGemini_(textBody, mediaBlob, mediaMime, categories,
 /**
  * Fallback parser lokal berbasis pola bahasa Indonesia jika Gemini sementara tidak tersedia.
  */
-function fallbackParseText_(text, defaultKas) {
+function fallbackParseText_(text, defaultKas, activeBooks) {
+  var books = activeBooks || getActiveBooks_();
   var lower = String(text || '').toLowerCase();
-  var jenisKas = defaultKas || 'Pribadi';
+  var jenisKas = sanitizeJenisKas_(defaultKas, books);
+  var matched = false;
 
-  if (/\b(kantor|proyek|klien|atk|operasional|rapat|invoice)\b/.test(lower) || lower.indexOf('#kantor') >= 0) {
-    jenisKas = 'Kantor';
-  } else if (/\b(kegiatan|acara|panitia|kepanitiaan|event|baksos|gathering|hut|turnamen|seminar)\b/.test(lower) || lower.indexOf('#kegiatan') >= 0) {
-    jenisKas = 'Kegiatan';
-  } else if (/\b(pribadi|sendiri|keluarga|rumah|jajan)\b/.test(lower) || lower.indexOf('#pribadi') >= 0) {
-    jenisKas = 'Pribadi';
+  // 1. Cocokkan langsung nama buku kas aktif (mendukung kas kustom yang ditambahkan Admin!)
+  for (var i = 0; i < books.length; i++) {
+    var bn = books[i].nama.toLowerCase();
+    var bnTag = '#' + bn.replace(/\s+/g, '');
+    if (lower.indexOf(bn) >= 0 || lower.indexOf(bnTag) >= 0) {
+      jenisKas = books[i].nama;
+      matched = true;
+      break;
+    }
+  }
+
+  // 2. Cocokkan kata kunci umum jika belum cocok nama persis
+  if (!matched) {
+    if (/\b(kantor|proyek|klien|atk|operasional|rapat|invoice)\b/.test(lower) && findBookByName_(books, 'Kantor')) {
+      jenisKas = findBookByName_(books, 'Kantor').nama;
+    } else if (/\b(kegiatan|acara|panitia|kepanitiaan|event|baksos|gathering|hut|turnamen|seminar)\b/.test(lower) && findBookByName_(books, 'Kegiatan')) {
+      jenisKas = findBookByName_(books, 'Kegiatan').nama;
+    } else if (/\b(pribadi|sendiri|keluarga|rumah|jajan)\b/.test(lower) && findBookByName_(books, 'Pribadi')) {
+      jenisKas = findBookByName_(books, 'Pribadi').nama;
+    }
   }
 
   var tipe = 'Pengeluaran';
@@ -670,7 +714,8 @@ function fallbackParseText_(text, defaultKas) {
   }
 
   var nominal = extractNominalFromIndoText_(text);
-  var namaKegiatan = jenisKas === 'Kegiatan' ? 'Kegiatan Umum' : '-';
+  var bookObj = findBookByName_(books, jenisKas);
+  var namaKegiatan = (bookObj && bookObj.pakaiSubAcara) ? 'Kegiatan Umum' : '-';
 
   return {
     jenisKas: jenisKas,
@@ -824,24 +869,29 @@ function sendWhatsAppText_(toNumber, messageText) {
 
 function buildWaSaldoReply_() {
   var bal = computeAllBalances_();
+  var books = bal.books || getActiveBooks_();
   var lines = [
     '*SMART CASH FLOW - CEK SALDO*',
     'Per ' + formatWibDateTime_(new Date()) + ' WIB',
-    '---------------------------',
-    '1. Keuangan Kantor: ' + formatRupiah_(bal.byKas.Kantor.saldo),
-    '2. Keuangan Pribadi: ' + formatRupiah_(bal.byKas.Pribadi.saldo),
-    '3. Keuangan Kegiatan: ' + formatRupiah_(bal.byKas.Kegiatan.saldo),
-    '---------------------------',
-    '*TOTAL REKAP GABUNGAN:*',
-    '*' + formatRupiah_(bal.totalGabungan) + '*'
+    '---------------------------'
   ];
+
+  for (var i = 0; i < books.length; i++) {
+    var bk = books[i];
+    var bStat = bal.byKas[bk.nama] || { saldo: bk.saldoAwal };
+    lines.push((i + 1) + '. ' + bk.label + ': ' + formatRupiah_(bStat.saldo));
+  }
+
+  lines.push('---------------------------');
+  lines.push('*TOTAL REKAP GABUNGAN:*');
+  lines.push('*' + formatRupiah_(bal.totalGabungan) + '*');
 
   if (bal.eventRecap && bal.eventRecap.length > 0) {
     lines.push('');
-    lines.push('Rincian Saldo Kegiatan:');
+    lines.push('Rincian Saldo per Acara/Sub:');
     var maxEv = Math.min(bal.eventRecap.length, 5);
-    for (var i = 0; i < maxEv; i++) {
-      var ev = bal.eventRecap[i];
+    for (var e = 0; e < maxEv; e++) {
+      var ev = bal.eventRecap[e];
       lines.push('- ' + ev.namaKegiatan + ': ' + formatRupiah_(ev.saldo));
     }
   }
@@ -851,13 +901,13 @@ function buildWaSaldoReply_() {
 function buildWaRekapReply_(mode) {
   var today = formatWibDate_(new Date());
   var ym = today.substring(0, 7);
+  var books = getActiveBooks_();
   var rows = readAllActiveTransactions_();
 
-  var totals = {
-    Kantor: { in: 0, out: 0, count: 0 },
-    Pribadi: { in: 0, out: 0, count: 0 },
-    Kegiatan: { in: 0, out: 0, count: 0 }
-  };
+  var totals = {};
+  for (var b = 0; b < books.length; b++) {
+    totals[books[b].nama] = { label: books[b].label, in: 0, out: 0, count: 0 };
+  }
 
   for (var i = 0; i < rows.length; i++) {
     var r = rows[i];
@@ -876,12 +926,12 @@ function buildWaRekapReply_(mode) {
   var grandIn = 0;
   var grandOut = 0;
 
-  for (var k = 0; k < VALID_KAS.length; k++) {
-    var kas = VALID_KAS[k];
+  for (var k = 0; k < books.length; k++) {
+    var kas = books[k].nama;
     var t = totals[kas];
     grandIn += t.in;
     grandOut += t.out;
-    lines.push('*Keuangan ' + kas + '* (' + t.count + ' trx)');
+    lines.push('*' + t.label + '* (' + t.count + ' trx)');
     lines.push('  Masuk : ' + formatRupiah_(t.in));
     lines.push('  Keluar: ' + formatRupiah_(t.out));
   }
@@ -896,17 +946,20 @@ function buildWaRekapReply_(mode) {
 }
 
 function buildWaHelpReply_() {
+  var books = getActiveBooks_();
+  var kasListStr = books.map(function (b) { return b.nama; }).join(', ');
   return [
     '*PANDUAN SMART CASH FLOW*',
     '---------------------------',
+    'Buku Kas Aktif: ' + kasListStr,
+    '',
     'Kirim pesan biasa atau foto/PDF nota untuk mencatat otomatis:',
-    '1. "Kantor beli kertas A4 110rb"',
-    '2. "Pribadi makan siang 45000"',
-    '3. "Kegiatan HUT RI terima sponsor 2jt"',
-    '4. Kirim foto struk / PDF + keterangan singkat',
+    '1. "' + (books[0] ? books[0].nama : 'Kantor') + ' beli kertas A4 110rb"',
+    '2. "Makan siang 45000"',
+    '3. Kirim foto struk / PDF + keterangan singkat',
     '',
     '*Perintah Cepat:*',
-    '- Ketik *SALDO* : Cek saldo 3 buku kas & gabungan',
+    '- Ketik *SALDO* : Cek saldo seluruh buku kas & gabungan',
     '- Ketik *REKAP* : Rekap transaksi hari ini',
     '- Ketik *REKAP BULAN* : Rekap transaksi bulan ini',
     '- Ketik *BANTUAN* : Tampilkan panduan ini'
@@ -934,12 +987,14 @@ function apiLogin(pinInput) {
   CacheService.getScriptCache().put('SCF_SESSION_' + token, 'OK', SESSION_TTL_SEC);
 
   var settings = readSettingsMap_();
+  var activeBooks = getActiveBooks_();
   return {
     success: true,
     token: token,
     isDefaultPin: isDefaultPin,
     appName: settings.NamaAplikasi || 'SMART CASH FLOW',
     ownerName: settings.NamaPemilik || 'Admin Keuangan',
+    books: activeBooks,
     configHealth: getConfigHealth_()
   };
 }
@@ -981,14 +1036,16 @@ function getConfigHealth_() {
 function apiGetDashboard(token, filterKas, periodeMode, periodeVal) {
   assertAuth_(token);
 
-  var kasScope = (filterKas && VALID_KAS.indexOf(filterKas) >= 0) ? filterKas : 'Semua';
+  var activeBooks = getActiveBooks_();
+  var matchedBook = (filterKas && filterKas !== 'Semua') ? findBookByName_(activeBooks, filterKas) : null;
+  var kasScope = matchedBook ? matchedBook.nama : 'Semua';
   var mode = periodeMode || 'bulanan'; // harian | bulanan | tahunan | semua
   var today = formatWibDate_(new Date());
   var targetPeriode = periodeVal || (mode === 'harian' ? today : (mode === 'tahunan' ? today.substring(0, 4) : today.substring(0, 7)));
 
   var settings = readSettingsMap_();
   var allTrx = readAllActiveTransactions_();
-  var balances = computeAllBalancesFromList_(allTrx, settings);
+  var balances = computeAllBalancesFromList_(allTrx, activeBooks);
 
   var periodIncome = 0;
   var periodExpense = 0;
@@ -1057,12 +1114,26 @@ function apiGetDashboard(token, filterKas, periodeMode, periodeVal) {
     ? balances.totalGabungan
     : (balances.byKas[kasScope] ? balances.byKas[kasScope].saldo : 0);
 
+  var compLabels = [];
+  var compSaldo = [];
+  var compIncome = [];
+  var compExpense = [];
+  for (var bi = 0; bi < activeBooks.length; bi++) {
+    var bItem = activeBooks[bi];
+    var bStat = balances.byKas[bItem.nama] || { saldo: 0, totalMasuk: 0, totalKeluar: 0 };
+    compLabels.push(bItem.nama);
+    compSaldo.push(bStat.saldo);
+    compIncome.push(bStat.totalMasuk);
+    compExpense.push(bStat.totalKeluar);
+  }
+
   return {
     success: true,
     kasScope: kasScope,
     periodeMode: mode,
     periodeVal: targetPeriode,
     activeSaldo: activeSaldo,
+    books: activeBooks,
     periodSummary: {
       income: periodIncome,
       expense: periodExpense,
@@ -1078,22 +1149,10 @@ function apiGetDashboard(token, filterKas, periodeMode, periodeVal) {
       },
       categories: catArr.slice(0, 8),
       kasComparison: {
-        labels: ['Kantor', 'Pribadi', 'Kegiatan'],
-        saldo: [
-          balances.byKas.Kantor.saldo,
-          balances.byKas.Pribadi.saldo,
-          balances.byKas.Kegiatan.saldo
-        ],
-        income: [
-          balances.byKas.Kantor.totalMasuk,
-          balances.byKas.Pribadi.totalMasuk,
-          balances.byKas.Kegiatan.totalMasuk
-        ],
-        expense: [
-          balances.byKas.Kantor.totalKeluar,
-          balances.byKas.Pribadi.totalKeluar,
-          balances.byKas.Kegiatan.totalKeluar
-        ]
+        labels: compLabels,
+        saldo: compSaldo,
+        income: compIncome,
+        expense: compExpense
       }
     },
     recentTransactions: scopedTrx.slice(0, 8),
@@ -1101,7 +1160,7 @@ function apiGetDashboard(token, filterKas, periodeMode, periodeVal) {
     settings: {
       namaAplikasi: settings.NamaAplikasi || 'SMART CASH FLOW',
       namaPemilik: settings.NamaPemilik || 'Admin Keuangan',
-      defaultJenisKas: settings.DefaultJenisKas || 'Pribadi'
+      defaultJenisKas: sanitizeJenisKas_(settings.DefaultJenisKas || '', activeBooks)
     },
     syncedAt: formatWibDateTime_(new Date())
   };
@@ -1132,7 +1191,7 @@ function apiGetTransactions(token, params) {
 
   for (var i = 0; i < allTrx.length; i++) {
     var t = allTrx[i];
-    if (t.jenisKas === 'Kegiatan' && t.namaKegiatan && t.namaKegiatan !== '-') {
+    if (t.namaKegiatan && t.namaKegiatan !== '-') {
       eventsSet[t.namaKegiatan] = true;
     }
 
@@ -1182,6 +1241,7 @@ function apiGetTransactions(token, params) {
     filteredExpense: filteredExpense,
     filteredNet: filteredIncome - filteredExpense,
     activeEvents: Object.keys(eventsSet).sort(),
+    books: getActiveBooks_(),
     categoriesMaster: getActiveCategoriesList_()
   };
 }
@@ -1200,10 +1260,12 @@ function apiUpdateTransaction(token, payload) {
     throw new Error('Nominal wajib lebih besar dari 0.');
   }
 
-  var jenisKas = sanitizeJenisKas_(payload.jenisKas);
+  var activeBooks = getActiveBooks_();
+  var jenisKas = sanitizeJenisKas_(payload.jenisKas, activeBooks);
+  var bookObj = findBookByName_(activeBooks, jenisKas);
   var tipe = payload.tipe === 'Pemasukan' ? 'Pemasukan' : 'Pengeluaran';
   var tanggal = isValidDateStr_(payload.tanggal) ? payload.tanggal : formatWibDate_(new Date());
-  var namaKegiatan = jenisKas === 'Kegiatan' ? cleanText_(payload.namaKegiatan || 'Kegiatan Umum', 80) : '-';
+  var namaKegiatan = (bookObj && bookObj.pakaiSubAcara) ? cleanText_(payload.namaKegiatan || 'Kegiatan Umum', 80) : '-';
   var kategori = cleanText_(payload.kategori || (tipe === 'Pemasukan' ? 'Pemasukan Lainnya' : 'Pengeluaran Lainnya'), 60);
   var keterangan = cleanText_(payload.keterangan || '', 240);
 
@@ -1333,8 +1395,9 @@ function apiGetReport(token, params) {
   var filterKegiatan = params.namaKegiatan || 'Semua';
 
   var settings = readSettingsMap_();
+  var activeBooks = getActiveBooks_();
   var allTrx = readAllActiveTransactions_();
-  var balances = computeAllBalancesFromList_(allTrx, settings);
+  var balances = computeAllBalancesFromList_(allTrx, activeBooks);
 
   var periodeLabel = '';
   if (mode === 'harian') periodeLabel = 'Harian - ' + formatIndoDate_(dateVal);
@@ -1342,11 +1405,24 @@ function apiGetReport(token, params) {
   else if (mode === 'tahunan') periodeLabel = 'Tahunan - Tahun ' + yearVal;
   else periodeLabel = 'Rentang ' + formatIndoDate_(dateFrom) + ' s/d ' + formatIndoDate_(dateTo);
 
-  var bookRecap = {
-    Kantor: { jenisKas: 'Kantor', saldoAwal: parseNominal_(settings.SaldoAwalKantor), masuk: 0, keluar: 0, selisih: 0, saldoAkhir: balances.byKas.Kantor.saldo, jumlah: 0 },
-    Pribadi: { jenisKas: 'Pribadi', saldoAwal: parseNominal_(settings.SaldoAwalPribadi), masuk: 0, keluar: 0, selisih: 0, saldoAkhir: balances.byKas.Pribadi.saldo, jumlah: 0 },
-    Kegiatan: { jenisKas: 'Kegiatan', saldoAwal: parseNominal_(settings.SaldoAwalKegiatan), masuk: 0, keluar: 0, selisih: 0, saldoAkhir: balances.byKas.Kegiatan.saldo, jumlah: 0 }
-  };
+  var bookRecap = {};
+  var subBookNames = {};
+  for (var bi = 0; bi < activeBooks.length; bi++) {
+    var bkObj = activeBooks[bi];
+    var bBal = balances.byKas[bkObj.nama] || { saldo: bkObj.saldoAwal };
+    bookRecap[bkObj.nama] = {
+      jenisKas: bkObj.nama,
+      label: bkObj.label,
+      warna: bkObj.warna,
+      saldoAwal: bkObj.saldoAwal,
+      masuk: 0,
+      keluar: 0,
+      selisih: 0,
+      saldoAkhir: bBal.saldo,
+      jumlah: 0
+    };
+    if (bkObj.pakaiSubAcara) subBookNames[bkObj.nama] = true;
+  }
 
   var catRecapMap = {};
   var eventRecapMap = {};
@@ -1362,7 +1438,7 @@ function apiGetReport(token, params) {
 
     if (!matchPeriod) continue;
 
-    // Rekap 3 buku kas dalam periode ini (sebelum filter single kas agar tabel rekap gabungan selalu utuh)
+    // Rekap seluruh buku kas dalam periode ini (sebelum filter single kas agar tabel rekap gabungan selalu utuh)
     if (bookRecap[t.jenisKas]) {
       bookRecap[t.jenisKas].jumlah++;
       if (t.tipe === 'Pemasukan') bookRecap[t.jenisKas].masuk += t.nominal;
@@ -1388,11 +1464,11 @@ function apiGetReport(token, params) {
     catRecapMap[catKey].jumlah++;
     catRecapMap[catKey].total += t.nominal;
 
-    // Rekap per nama kegiatan (khusus kas Kegiatan)
-    if (t.jenisKas === 'Kegiatan') {
+    // Rekap per nama acara/proyek (untuk buku kas yang mengaktifkan PakaiSubAcara)
+    if (subBookNames[t.jenisKas] || (t.namaKegiatan && t.namaKegiatan !== '-')) {
       var evName = t.namaKegiatan && t.namaKegiatan !== '-' ? t.namaKegiatan : 'Kegiatan Umum';
       if (!eventRecapMap[evName]) {
-        eventRecapMap[evName] = { namaKegiatan: evName, masuk: 0, keluar: 0, selisih: 0, jumlah: 0 };
+        eventRecapMap[evName] = { jenisKas: t.jenisKas, namaKegiatan: evName, masuk: 0, keluar: 0, selisih: 0, jumlah: 0 };
       }
       eventRecapMap[evName].jumlah++;
       if (t.tipe === 'Pemasukan') eventRecapMap[evName].masuk += t.nominal;
@@ -1406,8 +1482,8 @@ function apiGetReport(token, params) {
   var grandMasuk = 0;
   var grandKeluar = 0;
   var grandJumlah = 0;
-  for (var k = 0; k < VALID_KAS.length; k++) {
-    var b = bookRecap[VALID_KAS[k]];
+  for (var k = 0; k < activeBooks.length; k++) {
+    var b = bookRecap[activeBooks[k].nama];
     b.selisih = b.masuk - b.keluar;
     grandMasuk += b.masuk;
     grandKeluar += b.keluar;
@@ -1460,6 +1536,7 @@ function apiGetReport(token, params) {
       totalSaldoGabungan: balances.totalGabungan
     },
     bookRecap: bookRecapArr,
+    books: activeBooks,
     categoryRecap: catRecapArr,
     eventRecap: eventRecapArr,
     allEventsList: balances.eventRecap.map(function (x) { return x.namaKegiatan; }),
@@ -1474,6 +1551,7 @@ function apiGetReport(token, params) {
 function apiGetSettings(token) {
   assertAuth_(token);
   var settings = readSettingsMap_();
+  var activeBooks = getActiveBooks_();
   var allCats = readAllCategories_();
 
   return {
@@ -1481,12 +1559,10 @@ function apiGetSettings(token) {
     settings: {
       namaAplikasi: settings.NamaAplikasi || 'SMART CASH FLOW',
       namaPemilik: settings.NamaPemilik || 'Admin Keuangan',
-      saldoAwalKantor: parseNominal_(settings.SaldoAwalKantor),
-      saldoAwalPribadi: parseNominal_(settings.SaldoAwalPribadi),
-      saldoAwalKegiatan: parseNominal_(settings.SaldoAwalKegiatan),
-      defaultJenisKas: sanitizeJenisKas_(settings.DefaultJenisKas || 'Pribadi'),
+      defaultJenisKas: sanitizeJenisKas_(settings.DefaultJenisKas || '', activeBooks),
       driveFolderId: settings.DriveFolderId || ''
     },
+    books: activeBooks,
     categories: allCats,
     configHealth: getConfigHealth_(),
     recentWebhookLogs: readRecentWebhookLogs_(12)
@@ -1497,12 +1573,10 @@ function apiSaveSettings(token, payload) {
   assertAuth_(token);
   if (!payload) throw new Error('Payload pengaturan kosong.');
 
+  var activeBooks = getActiveBooks_();
   var updates = {
     NamaPemilik: cleanText_(payload.namaPemilik || 'Admin Keuangan', 80),
-    SaldoAwalKantor: String(parseNominal_(payload.saldoAwalKantor)),
-    SaldoAwalPribadi: String(parseNominal_(payload.saldoAwalPribadi)),
-    SaldoAwalKegiatan: String(parseNominal_(payload.saldoAwalKegiatan)),
-    DefaultJenisKas: sanitizeJenisKas_(payload.defaultJenisKas || 'Pribadi')
+    DefaultJenisKas: sanitizeJenisKas_(payload.defaultJenisKas || '', activeBooks)
   };
 
   var lock = LockService.getScriptLock();
@@ -1534,6 +1608,7 @@ function apiSaveSettings(token, payload) {
     SpreadsheetApp.flush();
     return {
       success: true,
+      books: getActiveBooks_(),
       balances: computeAllBalances_()
     };
   } finally {
@@ -1547,8 +1622,10 @@ function apiAddCategory(token, payload) {
     throw new Error('Nama kategori wajib diisi.');
   }
 
-  var validKatKas = ['Kantor', 'Pribadi', 'Kegiatan', 'Umum'];
-  var jenisKas = validKatKas.indexOf(payload.jenisKas) >= 0 ? payload.jenisKas : 'Umum';
+  var activeBooks = getActiveBooks_();
+  var reqKas = String(payload.jenisKas || 'Umum').trim();
+  var foundBook = findBookByName_(activeBooks, reqKas);
+  var jenisKas = foundBook ? foundBook.nama : 'Umum';
   var tipe = payload.tipe === 'Pemasukan' ? 'Pemasukan' : 'Pengeluaran';
   var nama = cleanText_(payload.nama, 50);
 
@@ -1694,6 +1771,350 @@ function apiQuickRecordAI(token, payload) {
 }
 
 // ============================================================================
+// 6B. API MANAJEMEN JENIS BUKU KAS DINAMIS (TAMBAH, EDIT CASCADE & HAPUS AMAN)
+// ============================================================================
+
+function ensureMasterKasSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(SHEET_NAMES.KAS);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAMES.KAS);
+    var headers = ['IDKas', 'NamaKas', 'LabelTampil', 'SaldoAwal', 'WarnaAksen', 'PakaiSubAcara', 'Status'];
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, 1, headers.length)
+      .setBackground('#133F5D')
+      .setFontColor('#FFFFFF')
+      .setFontWeight('bold');
+    sheet.setFrozenRows(1);
+
+    // Migrasi otomatis 3 kas awal beserta saldo awal dari sheet Pengaturan (non-destruktif)
+    var settings = readSettingsMap_();
+    var initialBooks = [
+      ['KAS-001', 'Kantor', 'Keuangan Kantor', parseNominal_(settings.SaldoAwalKantor), 'navy', 'Tidak', 'Aktif'],
+      ['KAS-002', 'Pribadi', 'Keuangan Pribadi', parseNominal_(settings.SaldoAwalPribadi), 'emerald', 'Tidak', 'Aktif'],
+      ['KAS-003', 'Kegiatan', 'Keuangan Kegiatan', parseNominal_(settings.SaldoAwalKegiatan), 'amber', 'Ya', 'Aktif']
+    ];
+    sheet.getRange(2, 1, initialBooks.length, 7).setValues(initialBooks);
+    sheet.getRange(2, COL_KAS.SALDO_AWAL + 1, initialBooks.length, 1).setNumberFormat('#,##0');
+    SpreadsheetApp.flush();
+  }
+  return sheet;
+}
+
+function getActiveBooks_() {
+  var sheet = ensureMasterKasSheet_();
+  var lastRow = sheet.getLastRow();
+  var list = [];
+
+  if (lastRow > 1) {
+    var rows = sheet.getRange(2, 1, lastRow - 1, 7).getDisplayValues();
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var status = String(r[COL_KAS.STATUS] || 'Aktif').trim();
+      if (status !== 'Aktif') continue;
+      var nama = String(r[COL_KAS.NAMA] || '').trim();
+      if (!nama) continue;
+      list.push({
+        id: String(r[COL_KAS.ID] || '').trim(),
+        nama: nama,
+        label: String(r[COL_KAS.LABEL] || ('Keuangan ' + nama)).trim(),
+        saldoAwal: parseNominal_(r[COL_KAS.SALDO_AWAL]),
+        warna: sanitizeAccentColor_(r[COL_KAS.WARNA]),
+        pakaiSubAcara: String(r[COL_KAS.SUB_ACARA] || 'Tidak').trim().toLowerCase() === 'ya',
+        status: status
+      });
+    }
+  }
+
+  if (list.length === 0) {
+    list.push({
+      id: 'KAS-001',
+      nama: 'Utama',
+      label: 'Keuangan Utama',
+      saldoAwal: 0,
+      warna: 'navy',
+      pakaiSubAcara: false,
+      status: 'Aktif'
+    });
+  }
+  return list;
+}
+
+function findBookByName_(books, nameVal) {
+  var target = String(nameVal || '').trim().toLowerCase();
+  if (!target || !books) return null;
+  for (var i = 0; i < books.length; i++) {
+    if (books[i].nama.toLowerCase() === target || books[i].label.toLowerCase() === target) {
+      return books[i];
+    }
+  }
+  if (target === 'kepanitiaan') {
+    for (var j = 0; j < books.length; j++) {
+      if (books[j].nama.toLowerCase() === 'kegiatan') return books[j];
+    }
+  }
+  return null;
+}
+
+function sanitizeAccentColor_(val) {
+  var c = String(val || '').trim().toLowerCase();
+  if (DEFAULT_ACCENT_COLORS.indexOf(c) >= 0) return c;
+  return 'navy';
+}
+
+function apiGetBooks(token) {
+  assertAuth_(token);
+  return {
+    success: true,
+    books: getActiveBooks_()
+  };
+}
+
+function apiAddBook(token, payload) {
+  assertAuth_(token);
+  if (!payload || !payload.nama) {
+    throw new Error('Nama jenis kas wajib diisi.');
+  }
+
+  var nama = cleanText_(payload.nama, 35);
+  var lower = nama.toLowerCase();
+  if (!nama || lower === 'semua' || lower === 'umum') {
+    throw new Error('Nama buku kas tidak boleh "Semua" atau "Umum".');
+  }
+
+  var label = cleanText_(payload.label || ('Keuangan ' + nama), 50);
+  var saldoAwal = parseNominal_(payload.saldoAwal);
+  var warna = sanitizeAccentColor_(payload.warna);
+  var pakaiSub = payload.pakaiSubAcara ? 'Ya' : 'Tidak';
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var sheet = ensureMasterKasSheet_();
+    var lastRow = sheet.getLastRow();
+    var maxSeq = 0;
+
+    if (lastRow > 1) {
+      var rows = sheet.getRange(2, 1, lastRow - 1, 7).getDisplayValues();
+      for (var i = 0; i < rows.length; i++) {
+        var st = String(rows[i][COL_KAS.STATUS] || 'Aktif').trim();
+        var exNama = String(rows[i][COL_KAS.NAMA] || '').trim().toLowerCase();
+        if (st === 'Aktif' && exNama === lower) {
+          throw new Error('Buku kas "' + nama + '" sudah ada.');
+        }
+        var m = String(rows[i][COL_KAS.ID] || '').match(/KAS-(\d+)/);
+        if (m) {
+          var n = parseInt(m[1], 10);
+          if (n > maxSeq) maxSeq = n;
+        }
+      }
+    }
+
+    var newId = 'KAS-' + padZero_(maxSeq + 1, 3);
+    var targetRow = sheet.getLastRow() + 1;
+    sheet.getRange(targetRow, 1, 1, 7).setValues([[newId, nama, label, saldoAwal, warna, pakaiSub, 'Aktif']]);
+    sheet.getRange(targetRow, COL_KAS.SALDO_AWAL + 1).setNumberFormat('#,##0');
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      book: { id: newId, nama: nama, label: label, saldoAwal: saldoAwal, warna: warna, pakaiSubAcara: pakaiSub === 'Ya', status: 'Aktif' },
+      books: getActiveBooks_(),
+      balances: computeAllBalances_()
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function apiUpdateBook(token, payload) {
+  assertAuth_(token);
+  if (!payload || !payload.id || !payload.nama) {
+    throw new Error('ID dan Nama buku kas wajib diisi.');
+  }
+
+  var idKas = String(payload.id).trim();
+  var newNama = cleanText_(payload.nama, 35);
+  var lowerNew = newNama.toLowerCase();
+  if (!newNama || lowerNew === 'semua' || lowerNew === 'umum') {
+    throw new Error('Nama buku kas tidak valid.');
+  }
+
+  var newLabel = cleanText_(payload.label || ('Keuangan ' + newNama), 50);
+  var newSaldoAwal = parseNominal_(payload.saldoAwal);
+  var newWarna = sanitizeAccentColor_(payload.warna);
+  var newPakaiSub = payload.pakaiSubAcara ? 'Ya' : 'Tidak';
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ensureMasterKasSheet_();
+    var lastRow = sheet.getLastRow();
+    if (lastRow < 2) throw new Error('Data buku kas kosong.');
+
+    var rows = sheet.getRange(2, 1, lastRow - 1, 7).getDisplayValues();
+    var targetRowNum = -1;
+    var oldNama = '';
+
+    for (var i = 0; i < rows.length; i++) {
+      var rid = String(rows[i][COL_KAS.ID] || '').trim();
+      var rStatus = String(rows[i][COL_KAS.STATUS] || 'Aktif').trim();
+      var rNama = String(rows[i][COL_KAS.NAMA] || '').trim();
+      if (rid === idKas) {
+        targetRowNum = i + 2;
+        oldNama = rNama;
+      } else if (rStatus === 'Aktif' && rNama.toLowerCase() === lowerNew) {
+        throw new Error('Nama buku kas "' + newNama + '" sudah dipakai buku kas lain.');
+      }
+    }
+
+    if (targetRowNum === -1) {
+      throw new Error('Buku kas tidak ditemukan.');
+    }
+
+    sheet.getRange(targetRowNum, COL_KAS.NAMA + 1).setValue(newNama);
+    sheet.getRange(targetRowNum, COL_KAS.LABEL + 1).setValue(newLabel);
+    sheet.getRange(targetRowNum, COL_KAS.SALDO_AWAL + 1).setNumberFormat('#,##0').setValue(newSaldoAwal);
+    sheet.getRange(targetRowNum, COL_KAS.WARNA + 1).setValue(newWarna);
+    sheet.getRange(targetRowNum, COL_KAS.SUB_ACARA + 1).setValue(newPakaiSub);
+
+    // Cascade Sync otomatis jika NamaKas diubah agar tidak ada transaksi / kategori yatim
+    if (oldNama && oldNama !== newNama) {
+      var trxSheet = ss.getSheetByName(SHEET_NAMES.TRANSAKSI);
+      if (trxSheet && trxSheet.getLastRow() > 1) {
+        var trxKasRange = trxSheet.getRange(2, COL_TRX.JENIS_KAS + 1, trxSheet.getLastRow() - 1, 1);
+        var trxKasVals = trxKasRange.getDisplayValues();
+        var trxChanged = false;
+        for (var t = 0; t < trxKasVals.length; t++) {
+          if (String(trxKasVals[t][0] || '').trim().toLowerCase() === oldNama.toLowerCase()) {
+            trxKasVals[t][0] = newNama;
+            trxChanged = true;
+          }
+        }
+        if (trxChanged) trxKasRange.setValues(trxKasVals);
+      }
+
+      var katSheet = ss.getSheetByName(SHEET_NAMES.KATEGORI);
+      if (katSheet && katSheet.getLastRow() > 1) {
+        var katKasRange = katSheet.getRange(2, COL_KAT.JENIS_KAS + 1, katSheet.getLastRow() - 1, 1);
+        var katKasVals = katKasRange.getDisplayValues();
+        var katChanged = false;
+        for (var k = 0; k < katKasVals.length; k++) {
+          if (String(katKasVals[k][0] || '').trim().toLowerCase() === oldNama.toLowerCase()) {
+            katKasVals[k][0] = newNama;
+            katChanged = true;
+          }
+        }
+        if (katChanged) katKasRange.setValues(katKasVals);
+      }
+
+      var cfgSheet = ss.getSheetByName(SHEET_NAMES.PENGATURAN);
+      if (cfgSheet && cfgSheet.getLastRow() > 1) {
+        var cfgRows = cfgSheet.getRange(2, 1, cfgSheet.getLastRow() - 1, 2).getDisplayValues();
+        for (var c = 0; c < cfgRows.length; c++) {
+          if (String(cfgRows[c][0]).trim() === 'DefaultJenisKas' && String(cfgRows[c][1]).trim().toLowerCase() === oldNama.toLowerCase()) {
+            cfgSheet.getRange(c + 2, 2).setValue(newNama);
+          }
+        }
+      }
+    }
+
+    SpreadsheetApp.flush();
+    return {
+      success: true,
+      books: getActiveBooks_(),
+      balances: computeAllBalances_()
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function apiDeleteBook(token, idKas) {
+  assertAuth_(token);
+  if (!idKas) throw new Error('ID Buku Kas tidak valid.');
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ensureMasterKasSheet_();
+    var lastRow = sheet.getLastRow();
+    if (lastRow < 2) throw new Error('Data buku kas kosong.');
+
+    var rows = sheet.getRange(2, 1, lastRow - 1, 7).getDisplayValues();
+    var activeCount = 0;
+    var targetRowNum = -1;
+    var targetNama = '';
+    var fallbackNama = '';
+
+    for (var i = 0; i < rows.length; i++) {
+      var st = String(rows[i][COL_KAS.STATUS] || 'Aktif').trim();
+      var rid = String(rows[i][COL_KAS.ID] || '').trim();
+      var rNama = String(rows[i][COL_KAS.NAMA] || '').trim();
+      if (st === 'Aktif') {
+        activeCount++;
+        if (rid === String(idKas).trim()) {
+          targetRowNum = i + 2;
+          targetNama = rNama;
+        } else if (!fallbackNama) {
+          fallbackNama = rNama;
+        }
+      }
+    }
+
+    if (targetRowNum === -1) {
+      throw new Error('Buku kas tidak ditemukan atau sudah dihapus.');
+    }
+    if (activeCount <= 1) {
+      throw new Error('Minimal harus tersisa 1 buku kas aktif.');
+    }
+
+    // Proteksi Integritas Data: Tolak hapus jika masih ada transaksi aktif pada kas ini
+    var trxSheet = ss.getSheetByName(SHEET_NAMES.TRANSAKSI);
+    if (trxSheet && trxSheet.getLastRow() > 1) {
+      var trxRows = trxSheet.getRange(2, 1, trxSheet.getLastRow() - 1, 15).getDisplayValues();
+      var activeTrxInBook = 0;
+      for (var t = 0; t < trxRows.length; t++) {
+        var tSt = String(trxRows[t][COL_TRX.STATUS] || 'Aktif').trim();
+        var tKas = String(trxRows[t][COL_TRX.JENIS_KAS] || '').trim();
+        if (tSt !== 'Dihapus' && tKas.toLowerCase() === targetNama.toLowerCase()) {
+          activeTrxInBook++;
+        }
+      }
+      if (activeTrxInBook > 0) {
+        throw new Error('Buku kas "' + targetNama + '" masih memiliki ' + activeTrxInBook + ' transaksi aktif. Pindahkan atau hapus transaksinya terlebih dahulu agar saldo tidak bocor.');
+      }
+    }
+
+    sheet.getRange(targetRowNum, COL_KAS.STATUS + 1).setValue('Dihapus');
+
+    // Alihkan DefaultJenisKas jika sebelumnya menunjuk kas yang dihapus
+    if (fallbackNama) {
+      var cfgSheet = ss.getSheetByName(SHEET_NAMES.PENGATURAN);
+      if (cfgSheet && cfgSheet.getLastRow() > 1) {
+        var cfgRows = cfgSheet.getRange(2, 1, cfgSheet.getLastRow() - 1, 2).getDisplayValues();
+        for (var c = 0; c < cfgRows.length; c++) {
+          if (String(cfgRows[c][0]).trim() === 'DefaultJenisKas' && String(cfgRows[c][1]).trim().toLowerCase() === targetNama.toLowerCase()) {
+            cfgSheet.getRange(c + 2, 2).setValue(fallbackNama);
+          }
+        }
+      }
+    }
+
+    SpreadsheetApp.flush();
+    return {
+      success: true,
+      books: getActiveBooks_(),
+      balances: computeAllBalances_()
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ============================================================================
 // 7. HELPER DATABASE, SALDO TERISOLASI, PENOMORAN MAX+1 & UTILITAS
 // ============================================================================
 
@@ -1702,6 +2123,7 @@ function readAllActiveTransactions_() {
   var sheet = ss.getSheetByName(SHEET_NAMES.TRANSAKSI);
   if (!sheet || sheet.getLastRow() < 2) return [];
 
+  var activeBooks = getActiveBooks_();
   var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 15).getDisplayValues();
   var list = [];
 
@@ -1712,11 +2134,14 @@ function readAllActiveTransactions_() {
     var id = String(r[COL_TRX.ID] || '').trim();
     if (!id) continue;
 
+    var rawKas = String(r[COL_TRX.JENIS_KAS] || '').trim();
+    var matchedKas = findBookByName_(activeBooks, rawKas);
+
     list.push({
       id: id,
       tanggal: normalizeDateStr_(r[COL_TRX.TANGGAL]),
       waktuCatat: String(r[COL_TRX.WAKTU] || '').trim(),
-      jenisKas: sanitizeJenisKas_(r[COL_TRX.JENIS_KAS]),
+      jenisKas: matchedKas ? matchedKas.nama : (rawKas || activeBooks[0].nama),
       namaKegiatan: String(r[COL_TRX.NAMA_KEGIATAN] || '-').trim() || '-',
       tipe: String(r[COL_TRX.TIPE] || '').trim() === 'Pemasukan' ? 'Pemasukan' : 'Pengeluaran',
       kategori: String(r[COL_TRX.KATEGORI] || 'Lainnya').trim(),
@@ -1734,37 +2159,38 @@ function readAllActiveTransactions_() {
 }
 
 function computeAllBalances_() {
-  var settings = readSettingsMap_();
+  var activeBooks = getActiveBooks_();
   var allTrx = readAllActiveTransactions_();
-  return computeAllBalancesFromList_(allTrx, settings);
+  return computeAllBalancesFromList_(allTrx, activeBooks);
 }
 
-function computeAllBalancesFromList_(allTrx, settings) {
-  var byKas = {
-    Kantor: {
-      saldoAwal: parseNominal_(settings.SaldoAwalKantor),
-      totalMasuk: 0,
-      totalKeluar: 0,
-      saldo: 0,
-      jumlahTrx: 0
-    },
-    Pribadi: {
-      saldoAwal: parseNominal_(settings.SaldoAwalPribadi),
-      totalMasuk: 0,
-      totalKeluar: 0,
-      saldo: 0,
-      jumlahTrx: 0
-    },
-    Kegiatan: {
-      saldoAwal: parseNominal_(settings.SaldoAwalKegiatan),
-      totalMasuk: 0,
-      totalKeluar: 0,
-      saldo: 0,
-      jumlahTrx: 0
-    }
-  };
+function computeAllBalancesFromList_(allTrx, activeBooks) {
+  var books = Array.isArray(activeBooks) ? activeBooks : getActiveBooks_();
+  var byKas = {};
+  var subBookNames = {};
+  var eventMapByKas = {};
 
-  var eventMap = {};
+  for (var bi = 0; bi < books.length; bi++) {
+    var bk = books[bi];
+    byKas[bk.nama] = {
+      id: bk.id,
+      nama: bk.nama,
+      label: bk.label,
+      warna: bk.warna,
+      pakaiSubAcara: bk.pakaiSubAcara,
+      saldoAwal: bk.saldoAwal,
+      totalMasuk: 0,
+      totalKeluar: 0,
+      saldo: 0,
+      jumlahTrx: 0
+    };
+    if (bk.pakaiSubAcara) {
+      subBookNames[bk.nama] = true;
+      eventMapByKas[bk.nama] = {};
+    }
+  }
+
+  var globalEventMap = {};
 
   for (var i = 0; i < allTrx.length; i++) {
     var t = allTrx[i];
@@ -1775,14 +2201,23 @@ function computeAllBalancesFromList_(allTrx, settings) {
     if (t.tipe === 'Pemasukan') bucket.totalMasuk += t.nominal;
     else bucket.totalKeluar += t.nominal;
 
-    if (t.jenisKas === 'Kegiatan') {
+    if (subBookNames[t.jenisKas] || (t.namaKegiatan && t.namaKegiatan !== '-')) {
       var evName = t.namaKegiatan && t.namaKegiatan !== '-' ? t.namaKegiatan : 'Kegiatan Umum';
-      if (!eventMap[evName]) {
-        eventMap[evName] = { namaKegiatan: evName, masuk: 0, keluar: 0, saldo: 0, jumlahTrx: 0 };
+      if (!globalEventMap[evName]) {
+        globalEventMap[evName] = { jenisKas: t.jenisKas, namaKegiatan: evName, masuk: 0, keluar: 0, saldo: 0, jumlahTrx: 0 };
       }
-      eventMap[evName].jumlahTrx++;
-      if (t.tipe === 'Pemasukan') eventMap[evName].masuk += t.nominal;
-      else eventMap[evName].keluar += t.nominal;
+      globalEventMap[evName].jumlahTrx++;
+      if (t.tipe === 'Pemasukan') globalEventMap[evName].masuk += t.nominal;
+      else globalEventMap[evName].keluar += t.nominal;
+
+      if (eventMapByKas[t.jenisKas]) {
+        if (!eventMapByKas[t.jenisKas][evName]) {
+          eventMapByKas[t.jenisKas][evName] = { namaKegiatan: evName, masuk: 0, keluar: 0, saldo: 0, jumlahTrx: 0 };
+        }
+        eventMapByKas[t.jenisKas][evName].jumlahTrx++;
+        if (t.tipe === 'Pemasukan') eventMapByKas[t.jenisKas][evName].masuk += t.nominal;
+        else eventMapByKas[t.jenisKas][evName].keluar += t.nominal;
+      }
     }
   }
 
@@ -1790,8 +2225,8 @@ function computeAllBalancesFromList_(allTrx, settings) {
   var totalMasukAll = 0;
   var totalKeluarAll = 0;
 
-  for (var k = 0; k < VALID_KAS.length; k++) {
-    var name = VALID_KAS[k];
+  for (var k = 0; k < books.length; k++) {
+    var name = books[k].nama;
     var b = byKas[name];
     b.saldo = b.saldoAwal + b.totalMasuk - b.totalKeluar;
     totalGabungan += b.saldo;
@@ -1800,20 +2235,37 @@ function computeAllBalancesFromList_(allTrx, settings) {
   }
 
   var eventRecap = [];
-  var evKeys = Object.keys(eventMap);
+  var evKeys = Object.keys(globalEventMap);
   for (var e = 0; e < evKeys.length; e++) {
-    var ev = eventMap[evKeys[e]];
+    var ev = globalEventMap[evKeys[e]];
     ev.saldo = ev.masuk - ev.keluar;
     eventRecap.push(ev);
   }
   eventRecap.sort(function (a, b) { return b.saldo - a.saldo; });
 
+  var eventRecapByKas = {};
+  var kEvKeys = Object.keys(eventMapByKas);
+  for (var ke = 0; ke < kEvKeys.length; ke++) {
+    var kn = kEvKeys[ke];
+    var arr = [];
+    var names = Object.keys(eventMapByKas[kn]);
+    for (var ni = 0; ni < names.length; ni++) {
+      var o = eventMapByKas[kn][names[ni]];
+      o.saldo = o.masuk - o.keluar;
+      arr.push(o);
+    }
+    arr.sort(function (a, b) { return b.saldo - a.saldo; });
+    eventRecapByKas[kn] = arr;
+  }
+
   return {
+    books: books,
     byKas: byKas,
     totalGabungan: totalGabungan,
     totalMasukAll: totalMasukAll,
     totalKeluarAll: totalKeluarAll,
-    eventRecap: eventRecap
+    eventRecap: eventRecap,
+    eventRecapByKas: eventRecapByKas
   };
 }
 
@@ -1960,11 +2412,11 @@ function getProp_(key, fallbackVal) {
   return (v !== null && v !== undefined && String(v).trim() !== '') ? String(v).trim() : (fallbackVal || '');
 }
 
-function sanitizeJenisKas_(val) {
-  var s = String(val || '').trim().toLowerCase();
-  if (s === 'kantor') return 'Kantor';
-  if (s === 'kegiatan' || s === 'kepanitiaan') return 'Kegiatan';
-  return 'Pribadi';
+function sanitizeJenisKas_(val, activeBooks) {
+  var books = Array.isArray(activeBooks) ? activeBooks : getActiveBooks_();
+  var found = findBookByName_(books, val);
+  if (found) return found.nama;
+  return books.length > 0 ? books[0].nama : 'Utama';
 }
 
 function normalizePhone_(phone) {

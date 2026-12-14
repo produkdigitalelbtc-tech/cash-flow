@@ -39,6 +39,18 @@ var SETUP_CONFIG = {
       ]
     },
     {
+      name: 'MasterKas',
+      headers: [
+        'IDKas',
+        'NamaKas',
+        'LabelTampil',
+        'SaldoAwal',
+        'WarnaAksen',
+        'PakaiSubAcara',
+        'Status'
+      ]
+    },
+    {
       name: 'MasterKategori',
       headers: [
         'IDKategori',
@@ -92,6 +104,9 @@ function setupDatabase() {
 
   // 3. Isi pengaturan default (hanya kunci yang belum ada)
   seedDefaultPengaturan_(ss.getSheetByName('Pengaturan'), driveFolderId);
+
+  // 3b. Isi master buku kas default (hanya jika tab MasterKas masih kosong)
+  seedDefaultMasterKas_(ss.getSheetByName('MasterKas'));
 
   // 4. Isi master kategori default (hanya jika sheet MasterKategori masih kosong)
   seedDefaultKategori_(ss.getSheetByName('MasterKategori'));
@@ -229,6 +244,22 @@ function seedDefaultPengaturan_(sheet, driveFolderId) {
   if (rowsToAppend.length > 0) {
     sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAppend.length, 3).setValues(rowsToAppend);
   }
+}
+
+/**
+ * Mengisi 3 buku kas bawaan HANYA jika tab MasterKas masih kosong.
+ */
+function seedDefaultMasterKas_(sheet) {
+  if (!sheet || sheet.getLastRow() > 1) {
+    return;
+  }
+  var defaultBooks = [
+    ['KAS-001', 'Kantor', 'Keuangan Kantor', 0, 'navy', 'Tidak', 'Aktif'],
+    ['KAS-002', 'Pribadi', 'Keuangan Pribadi', 0, 'emerald', 'Tidak', 'Aktif'],
+    ['KAS-003', 'Kegiatan', 'Keuangan Kegiatan', 0, 'amber', 'Ya', 'Aktif']
+  ];
+  sheet.getRange(2, 1, defaultBooks.length, 7).setValues(defaultBooks);
+  sheet.getRange(2, 4, defaultBooks.length, 1).setNumberFormat('#,##0');
 }
 
 /**
