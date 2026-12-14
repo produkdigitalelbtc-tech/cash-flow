@@ -922,6 +922,99 @@
       box-shadow: 0 0 0 3px rgba(58, 150, 212, 0.14);
     }
 
+    .input.is-invalid, .select.is-invalid, .textarea.is-invalid {
+      border-color: #DC2626 !important;
+      background: #FFF9F9;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+    }
+
+    .input.is-valid, .select.is-valid, .textarea.is-valid {
+      border-color: #16A34A;
+    }
+
+    .field-msg {
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.35;
+      min-height: 15px;
+      color: var(--text-500);
+    }
+    .field-msg.error { color: #DC2626; }
+    .field-msg.ok { color: #15803D; }
+    .field-msg.info { color: var(--sky-600); }
+
+    .live-sim-bar {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: #FFFFFF;
+      border: 1px solid #D4E6F5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-700);
+    }
+    .live-sim-bar strong { color: var(--navy-800); }
+
+    .inline-sync-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--sky-600);
+      background: #EFF7FD;
+      border: 1px solid #CBE4F7;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .mini-spinner {
+      width: 13px;
+      height: 13px;
+      border: 2px solid #C6E2F7;
+      border-top-color: var(--sky-600);
+      border-radius: 50%;
+      animation: spin 0.65s linear infinite;
+      flex-shrink: 0;
+    }
+    .partial-loading {
+      opacity: 0.52;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .book-filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .book-search-wrap {
+      flex: 1;
+      min-width: 190px;
+      max-width: 340px;
+    }
+
+    .book-live-preview {
+      margin-bottom: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: #F8FBFE;
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
     .segmented {
       display: inline-flex;
       background: #EAF1F7;
@@ -1133,7 +1226,10 @@
       width: 100%;
       max-width: 520px;
       max-height: 92vh;
+      max-height: 92dvh;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       background: #FFFFFF;
       border-radius: 18px;
       box-shadow: var(--shadow-lg);
@@ -1338,6 +1434,13 @@
     }
 
     /* ================= RESPONSIVE BREAKPOINTS ================= */
+    @media (max-width: 1120px) and (min-width: 901px) {
+      .sidebar { width: 215px; }
+      .main-wrap { margin-left: 215px; }
+      .content-area { padding: 18px 18px 34px; }
+      .filter-grid { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }
+    }
+
     @media (max-width: 1120px) {
       .top-overview-grid {
         grid-template-columns: 1fr 1fr;
@@ -1352,7 +1455,7 @@
 
     @media (max-width: 900px) {
       .sidebar, .topbar { display: none; }
-      .main-wrap { margin-left: 0; padding-bottom: 76px; }
+      .main-wrap { margin-left: 0; padding-bottom: 84px; }
       .mobile-header { display: block; }
       .mobile-bottom-nav { display: grid; }
       .content-area { padding: 0 14px 28px; margin-top: -34px; }
@@ -1381,7 +1484,12 @@
       .book-mini-row { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 10.5px; }
       .book-pill { display: none; }
       .card { padding: 14px; }
+      .modal-backdrop { padding: 10px; }
+      .modal-dialog { padding: 16px 16px; border-radius: 16px; }
       .modal-form-grid { grid-template-columns: 1fr; }
+      .input, .select, .textarea { min-height: 40px; font-size: 14px; }
+      .btn { min-height: 38px; }
+      .seg-btn { padding: 7px 10px; font-size: 12px; }
 
       /* Fluid Table Typography for Mobile Screens */
       table.data-table { font-size: 11.5px; }
@@ -1444,11 +1552,27 @@
       flex-shrink: 0;
     }
 
+    @media (max-width: 520px) {
+      .qa-upload-row {
+        grid-template-columns: 1fr 1fr !important;
+      }
+      .qa-upload-row .qa-ai-parse-btn {
+        grid-column: span 2;
+      }
+      .modal-foot {
+        flex-wrap: wrap;
+      }
+      .modal-foot .btn {
+        flex: 1;
+        justify-content: center;
+      }
+    }
+
     @media (max-width: 460px) {
       .books-grid {
         grid-template-columns: 1fr 1fr;
       }
-      .books-grid .book-card:last-child {
+      .books-grid .book-card:last-child:nth-child(odd) {
         grid-column: span 2;
       }
     }
@@ -1682,7 +1806,7 @@
           </div>
           <div class="field-group">
             <label class="field-label">Jenis Pembukuan (Kas)</label>
-            <select id="editJenisKas" class="select" onchange="toggleEditKegiatanField()">
+            <select id="editJenisKas" class="select" onchange="toggleEditKegiatanField(); updateEditLivePreview();">
               <option value="Kantor">Keuangan Kantor</option>
               <option value="Pribadi">Keuangan Pribadi</option>
               <option value="Kegiatan">Keuangan Kegiatan</option>
@@ -1690,7 +1814,7 @@
           </div>
           <div class="field-group">
             <label class="field-label">Tipe Arus Kas</label>
-            <select id="editTipe" class="select">
+            <select id="editTipe" class="select" onchange="updateEditLivePreview()">
               <option value="Pemasukan">Pemasukan</option>
               <option value="Pengeluaran">Pengeluaran</option>
             </select>
@@ -1701,18 +1825,21 @@
           </div>
           <div class="field-group">
             <label class="field-label">Kategori</label>
-            <input id="editKategori" class="input" type="text" list="categoryDatalist" required>
+            <input id="editKategori" class="input" type="text" list="categoryDatalist" oninput="updateEditLivePreview()" required>
             <datalist id="categoryDatalist"></datalist>
           </div>
           <div class="field-group">
             <label class="field-label">Nominal (Rp)</label>
-            <input id="editNominal" class="input num" type="number" min="1" step="1" required>
+            <input id="editNominal" class="input num" type="number" min="1" step="1" oninput="updateEditLivePreview()" required>
+            <div id="editNominalMsg" class="field-msg"></div>
           </div>
           <div class="field-group" style="grid-column: span 2;">
             <label class="field-label">Keterangan</label>
-            <textarea id="editKeterangan" class="textarea" rows="3" required></textarea>
+            <textarea id="editKeterangan" class="textarea" rows="3" oninput="updateEditLivePreview()" required></textarea>
+            <div id="editKetMsg" class="field-msg"></div>
           </div>
         </div>
+        <div id="editImpactBar" class="live-sim-bar hidden"></div>
         <div id="editProofRow" style="margin-top:12px; font-size:12.5px;" class="hidden"></div>
         <div class="modal-foot">
           <button type="button" class="btn btn-outline" id="btnCancelEdit">Batal</button>
@@ -1779,7 +1906,7 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
             Foto / PDF
           </button>
-          <button type="button" class="btn btn-primary btn-sm" id="btnParseWithAi" onclick="handleParseWithAi()">
+          <button type="button" class="btn btn-primary btn-sm qa-ai-parse-btn" id="btnParseWithAi" onclick="handleParseWithAi()">
             Baca AI Gemini
           </button>
         </div>
@@ -1799,7 +1926,7 @@
           <div class="modal-form-grid">
             <div class="field-group">
               <label class="field-label">Jenis Buku Kas</label>
-              <select id="qaParsedKas" class="select" onchange="toggleQaKegiatanField()"></select>
+              <select id="qaParsedKas" class="select" onchange="toggleQaKegiatanField(); updateQaNominalPreview();"></select>
             </div>
             <div class="field-group">
               <label class="field-label">Tipe Arus Kas</label>
@@ -1815,20 +1942,23 @@
             <div class="field-group">
               <label class="field-label">Nominal (Rp)</label>
               <input id="qaParsedNominal" class="input num" type="number" min="1" step="1" placeholder="0" oninput="updateQaNominalPreview()" required>
+              <div id="qaNominalMsg" class="field-msg"></div>
             </div>
             <div class="field-group">
               <label class="field-label">Tanggal</label>
-              <input id="qaParsedTanggal" class="input" type="date" required>
+              <input id="qaParsedTanggal" class="input" type="date" onchange="updateQaNominalPreview()" required>
             </div>
             <div class="field-group">
               <label class="field-label">Kategori</label>
-              <input id="qaParsedKategori" class="input" type="text" list="categoryDatalist" placeholder="Otomatis / ketik kategori" required>
+              <input id="qaParsedKategori" class="input" type="text" list="categoryDatalist" placeholder="Otomatis / ketik kategori" oninput="updateQaNominalPreview()" required>
             </div>
             <div class="field-group">
               <label class="field-label">Keterangan</label>
-              <input id="qaParsedKeterangan" class="input" type="text" placeholder="Ringkasan transaksi..." required>
+              <input id="qaParsedKeterangan" class="input" type="text" placeholder="Ringkasan transaksi..." oninput="updateQaNominalPreview()" required>
+              <div id="qaKetMsg" class="field-msg"></div>
             </div>
           </div>
+          <div id="qaBalanceSim" class="live-sim-bar hidden"></div>
         </div>
 
         <div id="qaResultBox" class="wa-sim-box hidden"></div>
@@ -1856,24 +1986,34 @@
 
       <div style="border-top:1px solid var(--border); padding-top:14px;">
         <div id="bookFormTitle" style="font-size:14px; font-weight:800; color:var(--navy-800); margin-bottom:10px;">Tambah Buku Kas Baru</div>
+        <div id="bmLivePreview" class="book-live-preview">
+          <div id="bmPreviewAccent" class="book-accent navy"></div>
+          <div>
+            <div id="bmPreviewLabel" style="font-size:13px; font-weight:800; color:var(--navy-800);">Keuangan Baru</div>
+            <div id="bmPreviewMeta" style="font-size:11px; color:var(--text-500);">Pratinjau kartu buku kas (kata kunci AI)</div>
+          </div>
+          <div id="bmPreviewSaldo" class="num" style="font-size:14px; font-weight:800; color:var(--navy-800);">Rp 0</div>
+        </div>
         <form id="bookManageForm" onsubmit="event.preventDefault(); handleSubmitBookForm();">
           <input type="hidden" id="bmId">
           <div class="modal-form-grid">
             <div class="field-group">
               <label class="field-label">Nama Singkat Kas (kata kunci AI)</label>
-              <input id="bmNama" class="input" type="text" placeholder="Contoh: Toko, Tabungan, Proyek" maxlength="35" required>
+              <input id="bmNama" class="input" type="text" placeholder="Contoh: Toko, Tabungan, Proyek" maxlength="35" oninput="updateBookFormLivePreview()" required>
+              <div id="bmNamaMsg" class="field-msg"></div>
             </div>
             <div class="field-group">
               <label class="field-label">Label Tampil di Menu (Opsional)</label>
-              <input id="bmLabel" class="input" type="text" placeholder="Otomatis: Keuangan [Nama]" maxlength="50">
+              <input id="bmLabel" class="input" type="text" placeholder="Otomatis: Keuangan [Nama]" maxlength="50" oninput="updateBookFormLivePreview()">
             </div>
             <div class="field-group">
               <label class="field-label">Saldo Awal (Rp)</label>
-              <input id="bmSaldoAwal" class="input num" type="number" value="0" required>
+              <input id="bmSaldoAwal" class="input num" type="number" value="0" oninput="updateBookFormLivePreview()" required>
+              <div id="bmSaldoMsg" class="field-msg info">Rp 0</div>
             </div>
             <div class="field-group">
               <label class="field-label">Warna Aksen Kartu</label>
-              <select id="bmWarna" class="select">
+              <select id="bmWarna" class="select" onchange="updateBookFormLivePreview()">
                 <option value="navy">Biru Dongker (Navy)</option>
                 <option value="emerald">Hijau Segar (Emerald)</option>
                 <option value="amber">Kuning Emas (Amber)</option>
@@ -1884,7 +2024,7 @@
             </div>
             <div class="field-group" style="grid-column:span 2;">
               <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; color:var(--text-700); cursor:pointer;">
-                <input id="bmSubAcara" type="checkbox" style="width:16px; height:16px;">
+                <input id="bmSubAcara" type="checkbox" style="width:16px; height:16px;" onchange="updateBookFormLivePreview()">
                 Aktifkan Rincian per Nama Acara / Proyek (seperti Kas Kegiatan)
               </label>
             </div>
@@ -1928,6 +2068,13 @@
       },
       bookPage: {},
       bookSelectedEvent: {},
+      bookSearch: {},
+      bookTipe: {},
+      latestBalancesByKas: {},
+      catFilterSearch: '',
+      catFilterKas: 'Semua',
+      reqSeq: { dash: 0, book: 0, riwayat: 0, laporan: 0 },
+      timers: { dash: null, book: null, riwayat: null, laporan: null },
       reportFilter: {
         mode: 'bulanan',
         dateVal: getTodayDateStr(),
@@ -2228,7 +2375,7 @@
         handleLogout();
       });
 
-      // Modals close
+      // Modals close (tombol, klik area luar backdrop, & shortcut Esc / Ctrl+Enter)
       document.getElementById('btnCloseEditModal').addEventListener('click', closeEditModal);
       document.getElementById('btnCancelEdit').addEventListener('click', closeEditModal);
       document.getElementById('btnCloseDeleteModal').addEventListener('click', closeDeleteModal);
@@ -2236,6 +2383,41 @@
       document.getElementById('btnConfirmDelete').addEventListener('click', executeDeleteTransaction);
       document.getElementById('btnCloseProofModal').addEventListener('click', closeProofModal);
       document.getElementById('btnDoneProofModal').addEventListener('click', closeProofModal);
+
+      var backdropClosers = [
+        ['editModal', closeEditModal],
+        ['deleteModal', closeDeleteModal],
+        ['proofModal', closeProofModal],
+        ['quickAiModal', closeQuickAiModal],
+        ['manageBooksModal', closeManageBooksModal]
+      ];
+      for (var bi = 0; bi < backdropClosers.length; bi++) {
+        (function (id, closeFn) {
+          var el = document.getElementById(id);
+          if (el) {
+            el.addEventListener('click', function (e) {
+              if (e.target === el) closeFn();
+            });
+          }
+        })(backdropClosers[bi][0], backdropClosers[bi][1]);
+      }
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          if (!document.getElementById('deleteModal').classList.contains('hidden')) { closeDeleteModal(); return; }
+          if (!document.getElementById('proofModal').classList.contains('hidden')) { closeProofModal(); return; }
+          if (!document.getElementById('quickAiModal').classList.contains('hidden')) { closeQuickAiModal(); return; }
+          if (!document.getElementById('editModal').classList.contains('hidden')) { closeEditModal(); return; }
+          if (!document.getElementById('manageBooksModal').classList.contains('hidden')) { closeManageBooksModal(); return; }
+          if (!document.getElementById('mobileDrawer').classList.contains('hidden')) { closeMobileDrawer(); return; }
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          if (!document.getElementById('quickAiModal').classList.contains('hidden')) {
+            e.preventDefault();
+            handleSaveConfirmedQuickAi();
+          }
+        }
+      });
 
       // Event delegation untuk tombol dinamis di seluruh #viewRoot (Safe Dynamic Event Binding)
       document.getElementById('viewRoot').addEventListener('click', function (e) {
@@ -2285,7 +2467,7 @@
           if (kasTarget) {
             APP.bookSelectedEvent[kasTarget] = evCard.getAttribute('data-event-filter');
             APP.bookPage[kasTarget] = 1;
-            loadBookView(kasTarget, true);
+            loadBookTransactionsOnly(kasTarget, true);
           }
           return;
         }
@@ -2568,16 +2750,30 @@
     function loadDashboardView(forceFetch, doneCb) {
       var cacheKey = 'dash_' + APP.dashboardPeriodMode + '_' + APP.dashboardPeriodVal;
       if (!forceFetch && APP.cache[cacheKey]) {
+        if (APP.cache[cacheKey].balances && APP.cache[cacheKey].balances.byKas) {
+          APP.latestBalancesByKas = APP.cache[cacheKey].balances.byKas;
+        }
         renderDashboard(APP.cache[cacheKey]);
         if (doneCb) doneCb();
         return;
       }
 
-      renderLoading('Memuat ringkasan saldo & grafik keuangan...');
+      var seq = ++APP.reqSeq.dash;
+      var syncBadge = document.getElementById('dashSyncBadge');
+      if (syncBadge && APP.currentView === 'dashboard') {
+        syncBadge.classList.remove('hidden');
+      } else {
+        renderLoading('Memuat ringkasan saldo & grafik keuangan...');
+      }
+
       getBackendRunner()
         .withSuccessHandler(function (res) {
           if (doneCb) doneCb();
+          if (seq !== APP.reqSeq.dash) return;
           APP.cache[cacheKey] = res;
+          if (res.balances && res.balances.byKas) {
+            APP.latestBalancesByKas = res.balances.byKas;
+          }
           if (res.settings && res.settings.namaPemilik) {
             APP.ownerName = res.settings.namaPemilik;
             document.getElementById('topbarOwner').textContent = APP.ownerName;
@@ -2590,6 +2786,7 @@
         })
         .withFailureHandler(function (err) {
           if (doneCb) doneCb();
+          if (syncBadge) syncBadge.classList.add('hidden');
           handleServerError(err, 'Gagal memuat dashboard.');
         })
         .apiGetDashboard(APP.token, 'Semua', APP.dashboardPeriodMode, APP.dashboardPeriodVal);
@@ -2611,14 +2808,15 @@
       html += '    <button class="seg-btn ' + (APP.dashboardPeriodMode === 'tahunan' ? 'active' : '') + '" onclick="changeDashboardPeriodMode(\'tahunan\')">Tahunan</button>';
       html += '    <button class="seg-btn ' + (APP.dashboardPeriodMode === 'semua' ? 'active' : '') + '" onclick="changeDashboardPeriodMode(\'semua\')">Semua</button>';
       html += '  </div>';
-      html += '  <div style="display:flex; align-items:center; gap:8px;">';
+      html += '  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">';
       if (APP.dashboardPeriodMode === 'harian') {
         html += '<input type="date" class="input" style="width:auto;" value="' + escAttr(APP.dashboardPeriodVal) + '" onchange="changeDashboardPeriodVal(this.value)">';
       } else if (APP.dashboardPeriodMode === 'bulanan') {
         html += '<input type="month" class="input" style="width:auto;" value="' + escAttr(APP.dashboardPeriodVal) + '" onchange="changeDashboardPeriodVal(this.value)">';
       } else if (APP.dashboardPeriodMode === 'tahunan') {
-        html += '<input type="number" class="input" style="width:110px;" min="2020" max="2099" value="' + escAttr(APP.dashboardPeriodVal) + '" onchange="changeDashboardPeriodVal(this.value)">';
+        html += '<input type="number" class="input" style="width:110px;" min="2020" max="2099" value="' + escAttr(APP.dashboardPeriodVal) + '" oninput="scheduleDashboardYearVal(this.value)" onchange="changeDashboardPeriodVal(this.value)">';
       }
+      html += '    <span id="dashSyncBadge" class="inline-sync-bar hidden"><span class="mini-spinner"></span>Menyinkronkan...</span>';
       html += '    <span style="font-size:11.5px; color:var(--text-500);">Update: ' + escHtml(data.syncedAt) + '</span>';
       html += '  </div>';
       html += '</div>';
@@ -2734,32 +2932,51 @@
 
     function changeDashboardPeriodVal(val) {
       if (!val) return;
+      if (APP.dashboardPeriodMode === 'tahunan' && String(val).length !== 4) return;
       APP.dashboardPeriodVal = val;
       loadDashboardView(false);
     }
 
+    function scheduleDashboardYearVal(val) {
+      if (APP.timers.dash) clearTimeout(APP.timers.dash);
+      if (String(val || '').length !== 4) return;
+      APP.timers.dash = setTimeout(function () {
+        changeDashboardPeriodVal(val);
+      }, 380);
+    }
+
     // ========================================================================
-    // VIEW BUKU KAS TERPISAH DINAMIS
+    // VIEW BUKU KAS TERPISAH DINAMIS (LIVE SEARCH & PARTIAL UPDATE)
     // ========================================================================
     function loadBookView(jenisKas, forceFetch, doneCb) {
       var page = APP.bookPage[jenisKas] || 1;
       var evFilter = APP.bookSelectedEvent[jenisKas] || 'Semua';
-      var cacheKey = 'book_' + jenisKas + '_p' + page + '_ev_' + evFilter;
+      var qSearch = APP.bookSearch[jenisKas] || '';
+      var qTipe = APP.bookTipe[jenisKas] || 'Semua';
+      var cacheKey = 'book_' + jenisKas + '_p' + page + '_ev_' + evFilter + '_q_' + qSearch + '_t_' + qTipe;
 
       if (!forceFetch && APP.cache[cacheKey]) {
+        if (APP.cache[cacheKey].dash && APP.cache[cacheKey].dash.balances && APP.cache[cacheKey].dash.balances.byKas) {
+          APP.latestBalancesByKas = APP.cache[cacheKey].dash.balances.byKas;
+        }
         renderBookView(jenisKas, APP.cache[cacheKey].dash, APP.cache[cacheKey].list);
         if (doneCb) doneCb();
         return;
       }
 
       renderLoading('Memuat pembukuan ' + jenisKas + '...');
+      var seq = ++APP.reqSeq.book;
       var dashDone = null;
       var listDone = null;
       var failed = false;
 
       function tryFinish() {
         if (failed || !dashDone || !listDone) return;
+        if (seq !== APP.reqSeq.book) return;
         APP.cache[cacheKey] = { dash: dashDone, list: listDone };
+        if (dashDone.balances && dashDone.balances.byKas) {
+          APP.latestBalancesByKas = dashDone.balances.byKas;
+        }
         if (dashDone.books && dashDone.books.length) syncBooksState(dashDone.books);
         registerTransactionsMap(listDone.items);
         updateCategoryDatalist(dashDone.categoriesMaster);
@@ -2781,8 +2998,109 @@
           page: page,
           limit: 15,
           jenisKas: jenisKas,
-          namaKegiatan: evFilter
+          namaKegiatan: evFilter,
+          search: qSearch,
+          tipe: qTipe
         });
+    }
+
+    function loadBookTransactionsOnly(jenisKas, forceFetch) {
+      var page = APP.bookPage[jenisKas] || 1;
+      var evFilter = APP.bookSelectedEvent[jenisKas] || 'Semua';
+      var qSearch = APP.bookSearch[jenisKas] || '';
+      var qTipe = APP.bookTipe[jenisKas] || 'Semua';
+      var listWrap = document.getElementById('bookTableWrap');
+      var syncEl = document.getElementById('bookSyncBadge');
+
+      if (!listWrap) {
+        loadBookView(jenisKas, forceFetch);
+        return;
+      }
+
+      // Perbarui status aktif kartu acara & tombol tipe seketika
+      var evCards = document.querySelectorAll('[data-event-filter][data-event-kas]');
+      for (var ei = 0; ei < evCards.length; ei++) {
+        if (evCards[ei].classList.contains('event-card')) {
+          evCards[ei].classList.toggle('active', evCards[ei].getAttribute('data-event-filter') === evFilter);
+        }
+      }
+      var tipeBtns = document.querySelectorAll('#bookTipeSeg .seg-btn');
+      for (var ti = 0; ti < tipeBtns.length; ti++) {
+        tipeBtns[ti].classList.toggle('active', tipeBtns[ti].getAttribute('data-book-tipe') === qTipe);
+      }
+
+      var listCacheKey = 'booklist_' + jenisKas + '_p' + page + '_ev_' + evFilter + '_q_' + qSearch + '_t_' + qTipe;
+      if (!forceFetch && APP.cache[listCacheKey]) {
+        renderBookTablePartial(jenisKas, APP.cache[listCacheKey]);
+        return;
+      }
+
+      var seq = ++APP.reqSeq.book;
+      listWrap.classList.add('partial-loading');
+      if (syncEl) syncEl.classList.remove('hidden');
+
+      getBackendRunner()
+        .withSuccessHandler(function (res) {
+          if (seq !== APP.reqSeq.book) return;
+          listWrap.classList.remove('partial-loading');
+          if (syncEl) syncEl.classList.add('hidden');
+          APP.cache[listCacheKey] = res;
+          registerTransactionsMap(res.items);
+          if (APP.currentView === 'book:' + jenisKas) {
+            renderBookTablePartial(jenisKas, res);
+          }
+        })
+        .withFailureHandler(function (err) {
+          listWrap.classList.remove('partial-loading');
+          if (syncEl) syncEl.classList.add('hidden');
+          handleServerError(err, 'Gagal menyaring transaksi buku kas.');
+        })
+        .apiGetTransactions(APP.token, {
+          page: page,
+          limit: 15,
+          jenisKas: jenisKas,
+          namaKegiatan: evFilter,
+          search: qSearch,
+          tipe: qTipe
+        });
+    }
+
+    function renderBookTablePartial(jenisKas, list) {
+      var listWrap = document.getElementById('bookTableWrap');
+      var metaEl = document.getElementById('bookListMeta');
+      var titleEl = document.getElementById('bookListTitle');
+      var bObj = findAppBook(jenisKas);
+      var bookLabel = bObj ? bObj.label : ('Keuangan ' + jenisKas);
+      var usesSub = bObj ? bObj.pakaiSubAcara : false;
+      var selectedEv = APP.bookSelectedEvent[jenisKas] || 'Semua';
+
+      if (titleEl) {
+        titleEl.textContent = bookLabel + (usesSub && selectedEv !== 'Semua' ? ' — ' + selectedEv : '');
+      }
+      if (metaEl) {
+        metaEl.innerHTML = 'Menampilkan <strong>' + list.total + '</strong> transaksi &bull; ' +
+          '<span class="txt-in num">Masuk: ' + formatRupiah(list.filteredIncome || 0) + '</span> &bull; ' +
+          '<span class="txt-out num">Keluar: ' + formatRupiah(list.filteredExpense || 0) + '</span>';
+      }
+      if (listWrap) {
+        listWrap.innerHTML = renderTransactionTableHtml(list.items, true) +
+          renderPaginationHtml(list.page, list.totalPages, list.total, 'changeBookPage(\'' + escAttr(jenisKas) + '\', __PAGE__)');
+      }
+    }
+
+    function scheduleBookSearch(jenisKas, val) {
+      APP.bookSearch[jenisKas] = String(val || '').trim();
+      APP.bookPage[jenisKas] = 1;
+      if (APP.timers.book) clearTimeout(APP.timers.book);
+      APP.timers.book = setTimeout(function () {
+        loadBookTransactionsOnly(jenisKas, false);
+      }, 340);
+    }
+
+    function setBookTipeFilter(jenisKas, tipeVal) {
+      APP.bookTipe[jenisKas] = tipeVal || 'Semua';
+      APP.bookPage[jenisKas] = 1;
+      loadBookTransactionsOnly(jenisKas, false);
     }
 
     function renderBookView(jenisKas, dash, list) {
@@ -2859,14 +3177,27 @@
         html += '</div>';
       }
 
-      // Tabel Transaksi Buku Kas Ini
+      // Tabel Transaksi Buku Kas Ini + Live Search & Filter Cepat
+      var curBookSearch = APP.bookSearch[jenisKas] || '';
+      var curBookTipe = APP.bookTipe[jenisKas] || 'Semua';
       html += '<div class="card">';
       html += '  <div class="card-header">';
-      html += '    <div><div class="card-title">' + escHtml(bookLabel) + (usesSub && selectedEv !== 'Semua' ? ' — ' + escHtml(selectedEv) : '') + '</div>';
-      html += '    <div class="card-subtitle">Menampilkan ' + list.total + ' transaksi aktif (pagination murni backend)</div></div>';
+      html += '    <div><div id="bookListTitle" class="card-title">' + escHtml(bookLabel) + (usesSub && selectedEv !== 'Semua' ? ' — ' + escHtml(selectedEv) : '') + '</div>';
+      html += '    <div id="bookListMeta" class="card-subtitle">Menampilkan <strong>' + list.total + '</strong> transaksi &bull; <span class="txt-in num">Masuk: ' + formatRupiah(list.filteredIncome || 0) + '</span> &bull; <span class="txt-out num">Keluar: ' + formatRupiah(list.filteredExpense || 0) + '</span></div></div>';
+      html += '    <span id="bookSyncBadge" class="inline-sync-bar hidden"><span class="mini-spinner"></span>Menyaring...</span>';
       html += '  </div>';
+      html += '  <div class="book-filter-bar no-print">';
+      html += '    <div class="book-search-wrap"><input id="bookSearchInput" class="input" type="search" placeholder="Cari langsung di ' + escAttr(bookLabel) + '..." value="' + escAttr(curBookSearch) + '" oninput="scheduleBookSearch(\'' + escAttr(jenisKas) + '\', this.value)"></div>';
+      html += '    <div class="segmented" id="bookTipeSeg">';
+      html += '      <button type="button" class="seg-btn ' + (curBookTipe === 'Semua' ? 'active' : '') + '" data-book-tipe="Semua" onclick="setBookTipeFilter(\'' + escAttr(jenisKas) + '\', \'Semua\')">Semua</button>';
+      html += '      <button type="button" class="seg-btn ' + (curBookTipe === 'Pemasukan' ? 'active' : '') + '" data-book-tipe="Pemasukan" onclick="setBookTipeFilter(\'' + escAttr(jenisKas) + '\', \'Pemasukan\')">Pemasukan</button>';
+      html += '      <button type="button" class="seg-btn ' + (curBookTipe === 'Pengeluaran' ? 'active' : '') + '" data-book-tipe="Pengeluaran" onclick="setBookTipeFilter(\'' + escAttr(jenisKas) + '\', \'Pengeluaran\')">Pengeluaran</button>';
+      html += '    </div>';
+      html += '  </div>';
+      html += '  <div id="bookTableWrap">';
       html += renderTransactionTableHtml(list.items, true);
       html += renderPaginationHtml(list.page, list.totalPages, list.total, 'changeBookPage(\'' + escAttr(jenisKas) + '\', __PAGE__)');
+      html += '  </div>';
       html += '</div>';
 
       document.getElementById('viewRoot').innerHTML = html;
@@ -2874,7 +3205,7 @@
 
     function changeBookPage(jenisKas, nextPage) {
       APP.bookPage[jenisKas] = nextPage;
-      loadBookView(jenisKas, false);
+      loadBookTransactionsOnly(jenisKas, false);
     }
 
     function openReportForKas(jenisKas) {
@@ -2884,29 +3215,52 @@
     }
 
     // ========================================================================
-    // VIEW 5: RIWAYAT & KOREKSI DATA (PURE BACKEND SEARCH, FILTER, PAGINATION)
+    // VIEW 5: RIWAYAT & KOREKSI DATA (LIVE SEARCH, INSTANT FILTER, PARTIAL UPDATE)
     // ========================================================================
-    function loadRiwayatView(forceFetch, doneCb) {
+    function loadRiwayatView(forceFetch, doneCb, isPartial) {
       var f = APP.riwayatFilter;
       var cacheKey = 'riw_' + JSON.stringify(f);
+      var tableCard = document.getElementById('riwayatTableCard');
+      var syncBadge = document.getElementById('riwayatSyncBadge');
+      var usePartial = Boolean(isPartial && tableCard);
+
       if (!forceFetch && APP.cache[cacheKey]) {
-        renderRiwayatView(APP.cache[cacheKey]);
+        if (usePartial) renderRiwayatResultsPartial(APP.cache[cacheKey]);
+        else renderRiwayatView(APP.cache[cacheKey]);
         if (doneCb) doneCb();
         return;
       }
 
-      renderLoading('Mengambil riwayat transaksi dari database...');
+      var seq = ++APP.reqSeq.riwayat;
+      if (usePartial) {
+        tableCard.classList.add('partial-loading');
+        if (syncBadge) syncBadge.classList.remove('hidden');
+      } else {
+        renderLoading('Mengambil riwayat transaksi dari database...');
+      }
+
       getBackendRunner()
         .withSuccessHandler(function (res) {
           if (doneCb) doneCb();
+          if (seq !== APP.reqSeq.riwayat) return;
+          if (tableCard) tableCard.classList.remove('partial-loading');
+          if (syncBadge) syncBadge.classList.add('hidden');
           APP.cache[cacheKey] = res;
           registerTransactionsMap(res.items);
           if (res.books && res.books.length) syncBooksState(res.books);
           updateCategoryDatalist(res.categoriesMaster);
-          if (APP.currentView === 'riwayat') renderRiwayatView(res);
+          if (APP.currentView === 'riwayat') {
+            if (usePartial && document.getElementById('riwayatTableCard')) {
+              renderRiwayatResultsPartial(res);
+            } else {
+              renderRiwayatView(res);
+            }
+          }
         })
         .withFailureHandler(function (err) {
           if (doneCb) doneCb();
+          if (tableCard) tableCard.classList.remove('partial-loading');
+          if (syncBadge) syncBadge.classList.add('hidden');
           handleServerError(err, 'Gagal memuat riwayat transaksi.');
         })
         .apiGetTransactions(APP.token, {
@@ -2935,44 +3289,43 @@
 
       var html = '';
       html += '<div class="card" style="margin-bottom:16px;">';
-      html += '  <form id="riwayatFilterForm" onsubmit="event.preventDefault(); applyRiwayatFilters();">';
+      html += '  <form id="riwayatFilterForm" onsubmit="event.preventDefault(); applyRiwayatFilters(true);">';
       html += '    <div class="filter-grid">';
-      html += '      <div class="field-group"><label class="field-label">Cari Kode / Keterangan / WA</label><input id="fSearch" class="input" type="text" placeholder="Ketik kata kunci..." value="' + escAttr(f.search) + '"></div>';
-      html += '      <div class="field-group"><label class="field-label">Jenis Keuangan</label><select id="fKas" class="select">';
+      html += '      <div class="field-group"><label class="field-label">Cari Kode / Keterangan / Kategori</label><input id="fSearch" class="input" type="search" placeholder="Ketik langsung untuk mencari..." value="' + escAttr(f.search) + '" oninput="scheduleRiwayatLiveFilter()"></div>';
+      html += '      <div class="field-group"><label class="field-label">Jenis Keuangan</label><select id="fKas" class="select" onchange="applyRiwayatFilters(true)">';
       html += optionHtml('Semua', 'Semua Buku Kas', f.jenisKas);
       for (var bi = 0; bi < APP.books.length; bi++) {
         html += optionHtml(APP.books[bi].nama, APP.books[bi].label, f.jenisKas);
       }
       html += '      </select></div>';
-      html += '      <div class="field-group"><label class="field-label">Tipe</label><select id="fTipe" class="select">';
+      html += '      <div class="field-group"><label class="field-label">Tipe</label><select id="fTipe" class="select" onchange="applyRiwayatFilters(true)">';
       html += optionHtml('Semua', 'Semua Tipe', f.tipe);
       html += optionHtml('Pemasukan', 'Pemasukan', f.tipe);
       html += optionHtml('Pengeluaran', 'Pengeluaran', f.tipe);
       html += '      </select></div>';
-      html += '      <div class="field-group"><label class="field-label">Kategori</label><select id="fKat" class="select">';
+      html += '      <div class="field-group"><label class="field-label">Kategori</label><select id="fKat" class="select" onchange="applyRiwayatFilters(true)">';
       html += optionHtml('Semua', 'Semua Kategori', f.kategori);
       for (var c = 0; c < uniqueCats.length; c++) {
         html += optionHtml(uniqueCats[c], uniqueCats[c], f.kategori);
       }
       html += '      </select></div>';
-      html += '      <div class="field-group"><label class="field-label">Dari Tanggal</label><input id="fFrom" class="input" type="date" value="' + escAttr(f.dateFrom) + '"></div>';
-      html += '      <div class="field-group"><label class="field-label">Sampai Tanggal</label><input id="fTo" class="input" type="date" value="' + escAttr(f.dateTo) + '"></div>';
+      html += '      <div class="field-group"><label class="field-label">Dari Tanggal</label><input id="fFrom" class="input" type="date" value="' + escAttr(f.dateFrom) + '" onchange="applyRiwayatFilters(true)"></div>';
+      html += '      <div class="field-group"><label class="field-label">Sampai Tanggal</label><input id="fTo" class="input" type="date" value="' + escAttr(f.dateTo) + '" onchange="applyRiwayatFilters(true)"></div>';
       html += '    </div>';
+      html += '    <div id="riwayatDateErr" class="field-msg error hidden" style="margin-bottom:8px;"></div>';
       html += '    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">';
-      html += '      <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px;">';
-      html += '        <span>Hasil: <strong>' + res.total + '</strong> transaksi</span>';
-      html += '        <span class="txt-in num">Masuk: ' + formatRupiah(res.filteredIncome) + '</span>';
-      html += '        <span class="txt-out num">Keluar: ' + formatRupiah(res.filteredExpense) + '</span>';
+      html += '      <div id="riwayatStatsBar" style="display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; align-items:center;">';
+      html += renderRiwayatStatsHtml(res);
       html += '      </div>';
-      html += '      <div style="display:flex; gap:8px;">';
+      html += '      <div style="display:flex; gap:8px; align-items:center;">';
+      html += '        <span id="riwayatSyncBadge" class="inline-sync-bar hidden"><span class="mini-spinner"></span>Mencari...</span>';
       html += '        <button type="button" class="btn btn-outline btn-sm" onclick="resetRiwayatFilters()">Reset Filter</button>';
-      html += '        <button type="submit" class="btn btn-primary btn-sm">Terapkan Filter</button>';
       html += '      </div>';
       html += '    </div>';
       html += '  </form>';
       html += '</div>';
 
-      html += '<div class="card">';
+      html += '<div id="riwayatTableCard" class="card">';
       html += renderTransactionTableHtml(res.items, true);
       html += renderPaginationHtml(res.page, res.totalPages, res.total, 'changeRiwayatPage(__PAGE__)');
       html += '</div>';
@@ -2980,15 +3333,63 @@
       document.getElementById('viewRoot').innerHTML = html;
     }
 
-    function applyRiwayatFilters() {
+    function renderRiwayatStatsHtml(res) {
+      var net = (res.filteredIncome || 0) - (res.filteredExpense || 0);
+      return '<span>Hasil: <strong>' + res.total + '</strong> transaksi</span>' +
+        '<span class="txt-in num">Masuk: ' + formatRupiah(res.filteredIncome || 0) + '</span>' +
+        '<span class="txt-out num">Keluar: ' + formatRupiah(res.filteredExpense || 0) + '</span>' +
+        '<span class="num" style="font-weight:700; color:var(--navy-800);">Selisih: ' + formatRupiah(net) + '</span>';
+    }
+
+    function renderRiwayatResultsPartial(res) {
+      var statsEl = document.getElementById('riwayatStatsBar');
+      var tableCard = document.getElementById('riwayatTableCard');
+      if (statsEl) statsEl.innerHTML = renderRiwayatStatsHtml(res);
+      if (tableCard) {
+        tableCard.innerHTML = renderTransactionTableHtml(res.items, true) +
+          renderPaginationHtml(res.page, res.totalPages, res.total, 'changeRiwayatPage(__PAGE__)');
+      }
+    }
+
+    function scheduleRiwayatLiveFilter() {
+      if (APP.timers.riwayat) clearTimeout(APP.timers.riwayat);
+      APP.timers.riwayat = setTimeout(function () {
+        applyRiwayatFilters(true);
+      }, 340);
+    }
+
+    function applyRiwayatFilters(usePartial) {
+      var fFromEl = document.getElementById('fFrom');
+      var fToEl = document.getElementById('fTo');
+      var errEl = document.getElementById('riwayatDateErr');
+      var dFrom = fFromEl ? fFromEl.value : '';
+      var dTo = fToEl ? fToEl.value : '';
+
+      if (dFrom && dTo && dFrom > dTo) {
+        if (fFromEl) fFromEl.classList.add('is-invalid');
+        if (fToEl) fToEl.classList.add('is-invalid');
+        if (errEl) {
+          errEl.textContent = 'Rentang tanggal tidak valid: "Dari Tanggal" tidak boleh melebihi "Sampai Tanggal".';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      } else {
+        if (fFromEl) fFromEl.classList.remove('is-invalid');
+        if (fToEl) fToEl.classList.remove('is-invalid');
+        if (errEl) {
+          errEl.textContent = '';
+          errEl.classList.add('hidden');
+        }
+      }
+
       APP.riwayatFilter.page = 1;
       APP.riwayatFilter.search = String(document.getElementById('fSearch').value || '').trim();
       APP.riwayatFilter.jenisKas = document.getElementById('fKas').value;
       APP.riwayatFilter.tipe = document.getElementById('fTipe').value;
       APP.riwayatFilter.kategori = document.getElementById('fKat').value;
-      APP.riwayatFilter.dateFrom = document.getElementById('fFrom').value;
-      APP.riwayatFilter.dateTo = document.getElementById('fTo').value;
-      loadRiwayatView(false);
+      APP.riwayatFilter.dateFrom = dFrom;
+      APP.riwayatFilter.dateTo = dTo;
+      loadRiwayatView(false, null, Boolean(usePartial));
     }
 
     function resetRiwayatFilters() {
@@ -2996,38 +3397,67 @@
         page: 1, limit: 15, search: '', jenisKas: 'Semua', namaKegiatan: 'Semua',
         tipe: 'Semua', kategori: 'Semua', dateFrom: '', dateTo: ''
       };
-      loadRiwayatView(false);
+      loadRiwayatView(false, null, false);
     }
 
     function changeRiwayatPage(nextPage) {
       APP.riwayatFilter.page = nextPage;
-      loadRiwayatView(false);
+      loadRiwayatView(false, null, true);
     }
 
     // ========================================================================
-    // VIEW 6: LAPORAN & EKSPOR (HARIAN/BULANAN/TAHUNAN + PDF & EXCEL XLSX)
+    // VIEW 6: LAPORAN & EKSPOR (AUTO-UPDATE REAL-TIME + PDF & EXCEL XLSX)
     // ========================================================================
-    function loadLaporanView(forceFetch, doneCb) {
+    function loadLaporanView(forceFetch, doneCb, isPartial) {
       var rf = APP.reportFilter;
       var cacheKey = 'rep_' + JSON.stringify(rf);
+      var bodyWrap = document.getElementById('laporanBodyWrap');
+      var syncBadge = document.getElementById('laporanSyncBadge');
+      var usePartial = Boolean(isPartial && bodyWrap);
+
       if (!forceFetch && APP.cache[cacheKey]) {
         APP.lastReportData = APP.cache[cacheKey];
-        renderLaporanView(APP.cache[cacheKey]);
+        if (usePartial) renderLaporanBodyPartial(APP.cache[cacheKey]);
+        else renderLaporanView(APP.cache[cacheKey]);
         if (doneCb) doneCb();
         return;
       }
 
-      renderLoading('Menyusun laporan keuangan & rekapitulasi...');
+      var seq = ++APP.reqSeq.laporan;
+      if (usePartial) {
+        bodyWrap.classList.add('partial-loading');
+        if (syncBadge) syncBadge.classList.remove('hidden');
+      } else {
+        renderLoading('Menyusun laporan keuangan & rekapitulasi...');
+      }
+
       getBackendRunner()
         .withSuccessHandler(function (res) {
           if (doneCb) doneCb();
+          if (seq !== APP.reqSeq.laporan) return;
+          if (bodyWrap) bodyWrap.classList.remove('partial-loading');
+          if (syncBadge) syncBadge.classList.add('hidden');
           APP.cache[cacheKey] = res;
           APP.lastReportData = res;
           if (res.books && res.books.length) syncBooksState(res.books);
-          if (APP.currentView === 'laporan') renderLaporanView(res);
+          if (res.bookRecap && res.bookRecap.length) {
+            for (var rbi = 0; rbi < res.bookRecap.length; rbi++) {
+              var rb = res.bookRecap[rbi];
+              APP.latestBalancesByKas[rb.jenisKas] = { saldo: rb.saldoAkhir, saldoAwal: rb.saldoAwal };
+            }
+          }
+          if (APP.currentView === 'laporan') {
+            if (usePartial && document.getElementById('laporanBodyWrap')) {
+              renderLaporanBodyPartial(res);
+            } else {
+              renderLaporanView(res);
+            }
+          }
         })
         .withFailureHandler(function (err) {
           if (doneCb) doneCb();
+          if (bodyWrap) bodyWrap.classList.remove('partial-loading');
+          if (syncBadge) syncBadge.classList.add('hidden');
           handleServerError(err, 'Gagal menyusun laporan.');
         })
         .apiGetReport(APP.token, {
@@ -3047,9 +3477,9 @@
       var rf = APP.reportFilter;
       var html = '';
 
-      // Panel Kontrol Laporan & Tombol Ekspor PDF / Excel / Print
+      // Panel Kontrol Laporan & Tombol Ekspor PDF / Excel / Print (Auto-Update Real-Time)
       html += '<div class="card no-print" style="margin-bottom:16px;">';
-      html += '  <form id="reportFilterForm" onsubmit="event.preventDefault(); applyReportFilter();">';
+      html += '  <form id="reportFilterForm" onsubmit="event.preventDefault(); applyReportFilter(true);">';
       html += '    <div class="toolbar-row" style="margin-bottom:12px;">';
       html += '      <div class="segmented">';
       html += '        <button type="button" class="seg-btn ' + (rf.mode === 'harian' ? 'active' : '') + '" onclick="switchReportMode(\'harian\')">Harian</button>';
@@ -3057,7 +3487,8 @@
       html += '        <button type="button" class="seg-btn ' + (rf.mode === 'tahunan' ? 'active' : '') + '" onclick="switchReportMode(\'tahunan\')">Tahunan</button>';
       html += '        <button type="button" class="seg-btn ' + (rf.mode === 'kustom' ? 'active' : '') + '" onclick="switchReportMode(\'kustom\')">Rentang Tanggal</button>';
       html += '      </div>';
-      html += '      <div style="display:flex; gap:8px; flex-wrap:wrap;">';
+      html += '      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">';
+      html += '        <span id="laporanSyncBadge" class="inline-sync-bar hidden"><span class="mini-spinner"></span>Menyusun...</span>';
       html += '        <button type="button" class="btn btn-navy btn-sm" onclick="exportReportPDF()">' + svgDownload() + ' Download PDF</button>';
       html += '        <button type="button" class="btn btn-emerald btn-sm" onclick="exportReportExcel()">' + svgDownload() + ' Download Excel (.xlsx)</button>';
       html += '        <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Cetak</button>';
@@ -3066,36 +3497,49 @@
 
       html += '    <div class="filter-grid">';
       if (rf.mode === 'harian') {
-        html += '<div class="field-group"><label class="field-label">Pilih Tanggal</label><input id="repDateVal" class="input" type="date" value="' + escAttr(rf.dateVal) + '"></div>';
+        html += '<div class="field-group"><label class="field-label">Pilih Tanggal</label><input id="repDateVal" class="input" type="date" value="' + escAttr(rf.dateVal) + '" onchange="applyReportFilter(true)"></div>';
       } else if (rf.mode === 'bulanan') {
-        html += '<div class="field-group"><label class="field-label">Pilih Bulan</label><input id="repMonthVal" class="input" type="month" value="' + escAttr(rf.monthVal) + '"></div>';
+        html += '<div class="field-group"><label class="field-label">Pilih Bulan</label><input id="repMonthVal" class="input" type="month" value="' + escAttr(rf.monthVal) + '" onchange="applyReportFilter(true)"></div>';
       } else if (rf.mode === 'tahunan') {
-        html += '<div class="field-group"><label class="field-label">Pilih Tahun</label><input id="repYearVal" class="input" type="number" min="2020" max="2099" value="' + escAttr(rf.yearVal) + '"></div>';
+        html += '<div class="field-group"><label class="field-label">Pilih Tahun</label><input id="repYearVal" class="input" type="number" min="2020" max="2099" value="' + escAttr(rf.yearVal) + '" oninput="scheduleReportYearFilter()" onchange="applyReportFilter(true)"></div>';
       } else {
-        html += '<div class="field-group"><label class="field-label">Dari Tanggal</label><input id="repFrom" class="input" type="date" value="' + escAttr(rf.dateFrom) + '"></div>';
-        html += '<div class="field-group"><label class="field-label">Sampai Tanggal</label><input id="repTo" class="input" type="date" value="' + escAttr(rf.dateTo) + '"></div>';
+        html += '<div class="field-group"><label class="field-label">Dari Tanggal</label><input id="repFrom" class="input" type="date" value="' + escAttr(rf.dateFrom) + '" onchange="applyReportFilter(true)"></div>';
+        html += '<div class="field-group"><label class="field-label">Sampai Tanggal</label><input id="repTo" class="input" type="date" value="' + escAttr(rf.dateTo) + '" onchange="applyReportFilter(true)"></div>';
       }
 
-      html += '      <div class="field-group"><label class="field-label">Jenis Keuangan</label><select id="repKas" class="select">';
+      html += '      <div class="field-group"><label class="field-label">Jenis Keuangan</label><select id="repKas" class="select" onchange="applyReportFilter(true)">';
       html += optionHtml('Semua', 'Rekap Gabungan (Semua)', rf.jenisKas);
       for (var rbi = 0; rbi < APP.books.length; rbi++) {
         html += optionHtml(APP.books[rbi].nama, APP.books[rbi].label, rf.jenisKas);
       }
       html += '      </select></div>';
 
-      html += '      <div class="field-group"><label class="field-label">Filter Nama Acara (Kegiatan)</label><select id="repEv" class="select">';
+      html += '      <div class="field-group"><label class="field-label">Filter Nama Acara (Kegiatan)</label><select id="repEv" class="select" onchange="applyReportFilter(true)">';
       html += optionHtml('Semua', 'Semua Acara', rf.namaKegiatan);
       var allEv = rep.allEventsList || [];
       for (var evi = 0; evi < allEv.length; evi++) {
         html += optionHtml(allEv[evi], allEv[evi], rf.namaKegiatan);
       }
       html += '      </select></div>';
-
-      html += '      <div class="field-group" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Tampilkan Laporan</button></div>';
       html += '    </div>';
+      html += '    <div id="repDateErr" class="field-msg error hidden"></div>';
       html += '  </form>';
       html += '</div>';
 
+      html += '<div id="laporanBodyWrap">';
+      html += buildLaporanBodyHtml(rep);
+      html += '</div>';
+
+      document.getElementById('viewRoot').innerHTML = html;
+    }
+
+    function renderLaporanBodyPartial(rep) {
+      var wrap = document.getElementById('laporanBodyWrap');
+      if (wrap) wrap.innerHTML = buildLaporanBodyHtml(rep);
+    }
+
+    function buildLaporanBodyHtml(rep) {
+      var html = '';
       // Header Cetak Laporan
       html += '<div class="card" style="margin-bottom:16px;">';
       html += '  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:14px;">';
@@ -3182,27 +3626,63 @@
       html += '  <div class="card-title" style="margin-bottom:10px;">Detail Transaksi Periode (' + rep.items.length + ' Catatan)</div>';
       html += renderTransactionTableHtml(rep.items, false);
       html += '</div>';
-
-      document.getElementById('viewRoot').innerHTML = html;
+      return html;
     }
 
     function switchReportMode(mode) {
       APP.reportFilter.mode = mode;
-      loadLaporanView(false);
+      loadLaporanView(false, null, false);
     }
 
-    function applyReportFilter() {
+    function scheduleReportYearFilter() {
+      if (APP.timers.laporan) clearTimeout(APP.timers.laporan);
+      var el = document.getElementById('repYearVal');
+      if (!el || String(el.value || '').length !== 4) return;
+      APP.timers.laporan = setTimeout(function () {
+        applyReportFilter(true);
+      }, 360);
+    }
+
+    function applyReportFilter(usePartial) {
       var rf = APP.reportFilter;
+      var errEl = document.getElementById('repDateErr');
       if (rf.mode === 'harian' && document.getElementById('repDateVal')) rf.dateVal = document.getElementById('repDateVal').value;
       if (rf.mode === 'bulanan' && document.getElementById('repMonthVal')) rf.monthVal = document.getElementById('repMonthVal').value;
-      if (rf.mode === 'tahunan' && document.getElementById('repYearVal')) rf.yearVal = document.getElementById('repYearVal').value;
+      if (rf.mode === 'tahunan' && document.getElementById('repYearVal')) {
+        var yr = String(document.getElementById('repYearVal').value || '');
+        if (yr.length !== 4) return;
+        rf.yearVal = yr;
+      }
       if (rf.mode === 'kustom') {
-        if (document.getElementById('repFrom')) rf.dateFrom = document.getElementById('repFrom').value;
-        if (document.getElementById('repTo')) rf.dateTo = document.getElementById('repTo').value;
+        var rFromEl = document.getElementById('repFrom');
+        var rToEl = document.getElementById('repTo');
+        var rFrom = rFromEl ? rFromEl.value : rf.dateFrom;
+        var rTo = rToEl ? rToEl.value : rf.dateTo;
+        if (rFrom && rTo && rFrom > rTo) {
+          if (rFromEl) rFromEl.classList.add('is-invalid');
+          if (rToEl) rToEl.classList.add('is-invalid');
+          if (errEl) {
+            errEl.textContent = 'Rentang tanggal tidak valid: "Dari Tanggal" melebihi "Sampai Tanggal".';
+            errEl.classList.remove('hidden');
+          }
+          return;
+        } else {
+          if (rFromEl) rFromEl.classList.remove('is-invalid');
+          if (rToEl) rToEl.classList.remove('is-invalid');
+          if (errEl) {
+            errEl.textContent = '';
+            errEl.classList.add('hidden');
+          }
+        }
+        rf.dateFrom = rFrom;
+        rf.dateTo = rTo;
+      } else if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
       }
       if (document.getElementById('repKas')) rf.jenisKas = document.getElementById('repKas').value;
       if (document.getElementById('repEv')) rf.namaKegiatan = document.getElementById('repEv').value;
-      loadLaporanView(false);
+      loadLaporanView(false, null, Boolean(usePartial));
     }
 
     // Export PDF Resmi (jsPDF + AutoTable)
@@ -3232,7 +3712,7 @@
       doc.setTextColor(19, 42, 62);
       doc.setFontSize(11);
       doc.setFont(undefined, 'bold');
-      doc.text('1. Rekapitulasi 3 Buku Kas Terpisah & Gabungan', 14, yPos);
+      doc.text('1. Rekapitulasi Seluruh Buku Kas Terpisah & Gabungan', 14, yPos);
 
       var bookBody = [];
       for (var i = 0; i < rep.bookRecap.length; i++) {
@@ -3471,27 +3951,30 @@
       html += '  </div>';
 
       html += '  <div class="card">';
-      html += '    <div class="card-header"><div><div class="card-title">Master Kategori Transaksi</div><div class="card-subtitle">Acuan klasifikasi otomatis AI Gemini &amp; koreksi data</div></div></div>';
-      html += '    <form id="addCatForm" onsubmit="event.preventDefault(); handleAddCategory();" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">';
-      html += '      <select id="newCatKas" class="select">';
+      html += '    <div class="card-header"><div><div class="card-title">Master Kategori Transaksi</div><div class="card-subtitle">Acuan klasifikasi otomatis AI Gemini &amp; koreksi data</div></div><span id="catCountBadge" class="badge badge-navy">' + cats.length + ' kategori</span></div>';
+      html += '    <form id="addCatForm" onsubmit="event.preventDefault(); handleAddCategory();" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:6px;">';
+      html += '      <select id="newCatKas" class="select" onchange="validateNewCategoryInput()">';
       for (var cbi = 0; cbi < books.length; cbi++) {
         html += '<option value="' + escAttr(books[cbi].nama) + '">' + escHtml(books[cbi].nama) + '</option>';
       }
       html += '      <option value="Umum">Umum</option></select>';
-      html += '      <select id="newCatTipe" class="select"><option value="Pengeluaran">Pengeluaran</option><option value="Pemasukan">Pemasukan</option></select>';
-      html += '      <input id="newCatNama" class="input" type="text" placeholder="Nama kategori baru..." required>';
+      html += '      <select id="newCatTipe" class="select" onchange="validateNewCategoryInput()"><option value="Pengeluaran">Pengeluaran</option><option value="Pemasukan">Pemasukan</option></select>';
+      html += '      <input id="newCatNama" class="input" type="text" placeholder="Nama kategori baru..." oninput="validateNewCategoryInput()" required>';
       html += '      <button id="btnAddCat" type="submit" class="btn btn-primary btn-sm">Tambah Kategori</button>';
       html += '    </form>';
-      html += '    <div class="table-wrap" style="max-height:260px; overflow-y:auto;"><table class="data-table"><thead><tr><th>Kas</th><th>Tipe</th><th>Kategori</th><th>Status</th></tr></thead><tbody>';
-      for (var c = 0; c < cats.length; c++) {
-        var ct = cats[c];
-        html += '<tr>';
-        html += '  <td>' + escHtml(ct.jenisKas) + '</td>';
-        html += '  <td>' + escHtml(ct.tipe) + '</td>';
-        html += '  <td style="font-weight:600;">' + escHtml(ct.nama) + '</td>';
-        html += '  <td><button class="btn btn-sm ' + (ct.status === 'Aktif' ? 'btn-outline' : 'btn-danger-soft') + '" data-action="toggle-cat" data-id="' + escAttr(ct.id) + '">' + escHtml(ct.status) + '</button></td>';
-        html += '</tr>';
+      html += '    <div id="newCatMsg" class="field-msg" style="margin-bottom:10px;"></div>';
+      html += '    <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:8px; margin-bottom:10px;">';
+      html += '      <input id="catSearchInput" class="input" type="search" placeholder="Cari kategori secara instan..." value="' + escAttr(APP.catFilterSearch) + '" oninput="filterSettingsCategories()">';
+      html += '      <select id="catFilterKasSel" class="select" onchange="filterSettingsCategories()">';
+      html += optionHtml('Semua', 'Semua Kas', APP.catFilterKas);
+      for (var fbi = 0; fbi < books.length; fbi++) {
+        html += optionHtml(books[fbi].nama, books[fbi].nama, APP.catFilterKas);
       }
+      html += optionHtml('Umum', 'Umum', APP.catFilterKas);
+      html += '      </select>';
+      html += '    </div>';
+      html += '    <div class="table-wrap" style="max-height:260px; overflow-y:auto;"><table class="data-table"><thead><tr><th>Kas</th><th>Tipe</th><th>Kategori</th><th>Status</th></tr></thead><tbody id="settingsCatTbody">';
+      html += buildSettingsCatRowsHtml(cats);
       html += '    </tbody></table></div>';
       html += '  </div>';
 
@@ -3501,17 +3984,100 @@
       document.getElementById('viewRoot').innerHTML = html;
     }
 
+    function buildSettingsCatRowsHtml(cats) {
+      var q = String(APP.catFilterSearch || '').trim().toLowerCase();
+      var fKas = String(APP.catFilterKas || 'Semua');
+      var rows = '';
+      var matched = 0;
+      for (var c = 0; c < cats.length; c++) {
+        var ct = cats[c];
+        if (fKas !== 'Semua' && ct.jenisKas !== fKas) continue;
+        if (q) {
+          var hay = (ct.jenisKas + ' ' + ct.tipe + ' ' + ct.nama + ' ' + ct.status).toLowerCase();
+          if (hay.indexOf(q) === -1) continue;
+        }
+        matched++;
+        rows += '<tr>';
+        rows += '  <td>' + escHtml(ct.jenisKas) + '</td>';
+        rows += '  <td>' + escHtml(ct.tipe) + '</td>';
+        rows += '  <td style="font-weight:600;">' + escHtml(ct.nama) + '</td>';
+        rows += '  <td><button type="button" class="btn btn-sm ' + (ct.status === 'Aktif' ? 'btn-outline' : 'btn-danger-soft') + '" data-action="toggle-cat" data-id="' + escAttr(ct.id) + '">' + escHtml(ct.status) + '</button></td>';
+        rows += '</tr>';
+      }
+      if (!matched) {
+        rows = '<tr><td colspan="4" style="text-align:center; color:var(--text-500); padding:18px;">Tidak ada kategori yang cocok dengan pencarian.</td></tr>';
+      }
+      var cntEl = document.getElementById('catCountBadge');
+      if (cntEl) cntEl.textContent = matched + ' / ' + cats.length + ' kategori';
+      return rows;
+    }
+
+    function filterSettingsCategories() {
+      var qEl = document.getElementById('catSearchInput');
+      var kEl = document.getElementById('catFilterKasSel');
+      APP.catFilterSearch = qEl ? String(qEl.value || '') : '';
+      APP.catFilterKas = kEl ? String(kEl.value || 'Semua') : 'Semua';
+      var tbody = document.getElementById('settingsCatTbody');
+      var cats = (APP.cache.pengaturan && APP.cache.pengaturan.categories) ? APP.cache.pengaturan.categories : [];
+      if (tbody) tbody.innerHTML = buildSettingsCatRowsHtml(cats);
+    }
+
+    function validateNewCategoryInput() {
+      var inp = document.getElementById('newCatNama');
+      var msg = document.getElementById('newCatMsg');
+      if (!inp || !msg) return true;
+      var nama = String(inp.value || '').trim();
+      var kas = String(document.getElementById('newCatKas').value || '');
+      var tipe = String(document.getElementById('newCatTipe').value || '');
+      if (!nama) {
+        inp.classList.remove('is-invalid', 'is-valid');
+        msg.textContent = '';
+        msg.className = 'field-msg';
+        return false;
+      }
+      var cats = (APP.cache.pengaturan && APP.cache.pengaturan.categories) ? APP.cache.pengaturan.categories : [];
+      var dup = false;
+      for (var i = 0; i < cats.length; i++) {
+        if (cats[i].jenisKas === kas && cats[i].tipe === tipe && cats[i].nama.toLowerCase() === nama.toLowerCase()) {
+          dup = true;
+          break;
+        }
+      }
+      if (dup) {
+        inp.classList.add('is-invalid');
+        inp.classList.remove('is-valid');
+        msg.textContent = 'Kategori "' + nama + '" sudah ada di ' + kas + ' (' + tipe + ').';
+        msg.className = 'field-msg error';
+        return false;
+      }
+      inp.classList.remove('is-invalid');
+      inp.classList.add('is-valid');
+      msg.textContent = 'Kategori siap ditambahkan.';
+      msg.className = 'field-msg ok';
+      return true;
+    }
+
     function healthRowHtml(label, isOk) {
       return '<div class="health-row"><span>' + escHtml(label) + '</span><span class="badge ' + (isOk ? 'badge-ok' : 'badge-warn') + '">' + (isOk ? 'Terpasang' : 'Belum Diisi') + '</span></div>';
     }
 
     function handleSaveSettings() {
+      var ownerEl = document.getElementById('cfgOwner');
+      var namaPemilik = String(ownerEl.value || '').trim();
+      if (!namaPemilik) {
+        ownerEl.classList.add('is-invalid');
+        showToast('Nama Pemilik / Instansi tidak boleh kosong.', 'error');
+        ownerEl.focus();
+        return;
+      }
+      ownerEl.classList.remove('is-invalid');
+
       var btn = document.getElementById('btnSaveSettings');
       btn.disabled = true;
       btn.textContent = 'Menyimpan...';
 
       var payload = {
-        namaPemilik: String(document.getElementById('cfgOwner').value || '').trim(),
+        namaPemilik: namaPemilik,
         defaultJenisKas: String(document.getElementById('cfgDefaultKas').value || '')
       };
 
@@ -3524,7 +4090,7 @@
           document.getElementById('topbarOwner').textContent = APP.ownerName;
           document.getElementById('mobileHeaderTitle').textContent = 'Halo, ' + APP.ownerName;
           invalidateAllCaches();
-          showToast('Pengaturan & saldo awal berhasil disimpan.', 'success');
+          showToast('Pengaturan umum berhasil disimpan.', 'success');
         })
         .withFailureHandler(function (err) {
           btn.disabled = false;
@@ -3537,7 +4103,14 @@
     function handleAddCategory() {
       var btn = document.getElementById('btnAddCat');
       var nama = String(document.getElementById('newCatNama').value || '').trim();
-      if (!nama) return;
+      if (!nama) {
+        showToast('Ketik nama kategori terlebih dahulu.', 'error');
+        return;
+      }
+      if (!validateNewCategoryInput()) {
+        showToast('Kategori tersebut sudah terdaftar.', 'error');
+        return;
+      }
 
       btn.disabled = true;
       btn.textContent = 'Menambah...';
@@ -3552,12 +4125,21 @@
         .withSuccessHandler(function (res) {
           btn.disabled = false;
           btn.textContent = 'Tambah Kategori';
+          var inp = document.getElementById('newCatNama');
+          if (inp) { inp.value = ''; inp.classList.remove('is-valid', 'is-invalid'); }
+          var msg = document.getElementById('newCatMsg');
+          if (msg) { msg.textContent = ''; msg.className = 'field-msg'; }
+          var prevPeng = APP.cache.pengaturan;
           invalidateAllCaches();
-          showToast('Kategori "' + nama + '" ditambahkan.', 'success');
-          if (APP.cache.pengaturan) {
-            APP.cache.pengaturan.categories = res.categories;
+          if (prevPeng && res && res.categories) {
+            prevPeng.categories = res.categories;
+            APP.cache.pengaturan = prevPeng;
+            updateCategoryDatalist(res.categories);
+            filterSettingsCategories();
+          } else {
+            loadPengaturanView(true);
           }
-          loadPengaturanView(true);
+          showToast('Kategori "' + nama + '" berhasil ditambahkan.', 'success');
         })
         .withFailureHandler(function (err) {
           btn.disabled = false;
@@ -3568,15 +4150,38 @@
     }
 
     function handleToggleCategory(idKat, btnEl) {
-      if (btnEl) btnEl.disabled = true;
+      var cats = (APP.cache.pengaturan && APP.cache.pengaturan.categories) ? APP.cache.pengaturan.categories : [];
+      var targetCat = null;
+      for (var i = 0; i < cats.length; i++) {
+        if (cats[i].id === idKat) { targetCat = cats[i]; break; }
+      }
+
+      // Optimistic UI: ubah tombol & state lokal seketika tanpa tunggu reload halaman
+      var prevStatus = targetCat ? targetCat.status : (btnEl ? btnEl.textContent : 'Aktif');
+      var nextStatus = prevStatus === 'Aktif' ? 'Nonaktif' : 'Aktif';
+      if (targetCat) targetCat.status = nextStatus;
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = nextStatus;
+        btnEl.className = 'btn btn-sm ' + (nextStatus === 'Aktif' ? 'btn-outline' : 'btn-danger-soft');
+      }
+
       getBackendRunner()
         .withSuccessHandler(function () {
+          if (btnEl) btnEl.disabled = false;
+          var savedPeng = APP.cache.pengaturan;
           invalidateAllCaches();
-          showToast('Status kategori diperbarui.', 'success');
-          loadPengaturanView(true);
+          if (savedPeng) APP.cache.pengaturan = savedPeng;
+          showToast('Status kategori diubah menjadi ' + nextStatus + '.', 'success');
         })
         .withFailureHandler(function (err) {
-          if (btnEl) btnEl.disabled = false;
+          // Rollback otomatis jika server gagal
+          if (targetCat) targetCat.status = prevStatus;
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = prevStatus;
+            btnEl.className = 'btn btn-sm ' + (prevStatus === 'Aktif' ? 'btn-outline' : 'btn-danger-soft');
+          }
           handleServerError(err, 'Gagal mengubah status kategori.');
         })
         .apiToggleCategory(APP.token, idKat);
@@ -3588,6 +4193,13 @@
     function openEditModalById(id) {
       var trx = APP.trxMap[id];
       if (!trx) { showToast('Data transaksi tidak ditemukan di memori.', 'error'); return; }
+
+      APP.editingOriginalTrx = {
+        id: trx.id,
+        jenisKas: trx.jenisKas,
+        tipe: trx.tipe,
+        nominal: Number(trx.nominal || 0)
+      };
 
       populateEditKasDropdown();
       document.getElementById('editTrxId').value = trx.id;
@@ -3601,6 +4213,7 @@
       document.getElementById('editKeterangan').value = trx.keterangan;
 
       toggleEditKegiatanField();
+      updateEditLivePreview();
 
       var proofRow = document.getElementById('editProofRow');
       if (trx.linkBukti) {
@@ -3613,6 +4226,64 @@
       document.getElementById('editModal').classList.remove('hidden');
     }
 
+    function updateEditLivePreview() {
+      var nomEl = document.getElementById('editNominal');
+      var nomMsg = document.getElementById('editNominalMsg');
+      var ketEl = document.getElementById('editKeterangan');
+      var ketMsg = document.getElementById('editKetMsg');
+      var bar = document.getElementById('editImpactBar');
+      if (!nomEl || !bar) return;
+
+      var val = Number(nomEl.value || 0);
+      var tipe = document.getElementById('editTipe').value;
+      var kas = document.getElementById('editJenisKas').value;
+      var ket = String(ketEl ? ketEl.value : '').trim();
+
+      if (val <= 0 || isNaN(val)) {
+        nomEl.classList.add('is-invalid');
+        nomEl.classList.remove('is-valid');
+        if (nomMsg) { nomMsg.textContent = 'Nominal wajib lebih dari Rp 0.'; nomMsg.className = 'field-msg error'; }
+      } else {
+        nomEl.classList.remove('is-invalid');
+        nomEl.classList.add('is-valid');
+        if (nomMsg) { nomMsg.textContent = (tipe === 'Pemasukan' ? '+ ' : '- ') + formatRupiah(val); nomMsg.className = 'field-msg ' + (tipe === 'Pemasukan' ? 'ok' : 'info'); }
+      }
+
+      if (!ket) {
+        if (ketEl) { ketEl.classList.add('is-invalid'); ketEl.classList.remove('is-valid'); }
+        if (ketMsg) { ketMsg.textContent = 'Keterangan transaksi wajib diisi.'; ketMsg.className = 'field-msg error'; }
+      } else {
+        if (ketEl) { ketEl.classList.remove('is-invalid'); ketEl.classList.add('is-valid'); }
+        if (ketMsg) { ketMsg.textContent = ''; ketMsg.className = 'field-msg'; }
+      }
+
+      var orig = APP.editingOriginalTrx;
+      if (!orig || val <= 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      var oldSigned = orig.tipe === 'Pemasukan' ? orig.nominal : -orig.nominal;
+      var newSigned = tipe === 'Pemasukan' ? val : -val;
+      var balInfo = APP.latestBalancesByKas ? APP.latestBalancesByKas[kas] : null;
+
+      if (orig.jenisKas === kas) {
+        var delta = newSigned - oldSigned;
+        if (delta === 0) {
+          bar.innerHTML = '<span>Dampak ke Saldo <strong>' + escHtml(kas) + '</strong>:</span><strong>Tetap (tidak berubah)</strong>';
+        } else {
+          var deltaCls = delta > 0 ? 'txt-in' : 'txt-out';
+          var deltaStr = (delta > 0 ? '+ ' : '- ') + formatRupiah(Math.abs(delta));
+          var extra = balInfo ? (' &rarr; Estimasi: <strong>' + formatRupiah(balInfo.saldo + delta) + '</strong>') : '';
+          bar.innerHTML = '<span>Dampak Saldo <strong>' + escHtml(kas) + '</strong>:</span><span class="num ' + deltaCls + '">' + deltaStr + extra + '</span>';
+        }
+      } else {
+        var moveExtra = balInfo ? (' (Estimasi saldo baru: <strong>' + formatRupiah(balInfo.saldo + newSigned) + '</strong>)') : '';
+        bar.innerHTML = '<span>Pindah Kas: <strong>' + escHtml(orig.jenisKas) + ' &rarr; ' + escHtml(kas) + '</strong></span><span class="num">' + (newSigned >= 0 ? '+ ' : '- ') + formatRupiah(Math.abs(newSigned)) + moveExtra + '</span>';
+      }
+      bar.classList.remove('hidden');
+    }
+
     function toggleEditKegiatanField() {
       var selectedKas = document.getElementById('editJenisKas').value;
       var bObj = findAppBook(selectedKas);
@@ -3621,6 +4292,7 @@
     }
 
     function closeEditModal() {
+      APP.editingOriginalTrx = null;
       document.getElementById('editModal').classList.add('hidden');
     }
 
@@ -3803,6 +4475,7 @@
       document.getElementById('bookFormTitle').textContent = 'Edit Buku Kas: ' + bk.nama;
       document.getElementById('btnSubmitBookForm').textContent = 'Simpan Perubahan Kas';
       document.getElementById('btnCancelBookEdit').classList.remove('hidden');
+      updateBookFormLivePreview();
       document.getElementById('bmNama').focus();
     }
 
@@ -3816,6 +4489,56 @@
       document.getElementById('bookFormTitle').textContent = 'Tambah Buku Kas Baru';
       document.getElementById('btnSubmitBookForm').textContent = 'Tambah Buku Kas';
       document.getElementById('btnCancelBookEdit').classList.add('hidden');
+      updateBookFormLivePreview();
+    }
+
+    function updateBookFormLivePreview() {
+      var idVal = String(document.getElementById('bmId').value || '').trim();
+      var namaEl = document.getElementById('bmNama');
+      var namaMsg = document.getElementById('bmNamaMsg');
+      var saldoMsg = document.getElementById('bmSaldoMsg');
+      if (!namaEl) return true;
+
+      var namaVal = String(namaEl.value || '').trim();
+      var labelVal = String(document.getElementById('bmLabel').value || '').trim();
+      var saldoVal = Number(document.getElementById('bmSaldoAwal').value || 0);
+      var warnaVal = String(document.getElementById('bmWarna').value || 'navy');
+      var subVal = Boolean(document.getElementById('bmSubAcara').checked);
+
+      var accentEl = document.getElementById('bmPreviewAccent');
+      var prevLabel = document.getElementById('bmPreviewLabel');
+      var prevMeta = document.getElementById('bmPreviewMeta');
+      var prevSaldo = document.getElementById('bmPreviewSaldo');
+      if (accentEl) accentEl.className = 'book-accent ' + warnaVal;
+      if (prevLabel) prevLabel.textContent = labelVal || (namaVal ? ('Keuangan ' + namaVal) : 'Keuangan Baru');
+      if (prevMeta) prevMeta.textContent = 'Kata kunci AI: ' + (namaVal || '-') + (subVal ? ' • Sub-Acara Aktif' : '');
+      if (prevSaldo) prevSaldo.textContent = formatRupiah(isNaN(saldoVal) ? 0 : saldoVal);
+      if (saldoMsg) saldoMsg.textContent = 'Format: ' + formatRupiah(isNaN(saldoVal) ? 0 : saldoVal);
+
+      if (!namaVal) {
+        namaEl.classList.remove('is-invalid', 'is-valid');
+        if (namaMsg) { namaMsg.textContent = ''; namaMsg.className = 'field-msg'; }
+        return false;
+      }
+
+      var isDup = false;
+      for (var i = 0; i < APP.books.length; i++) {
+        if (APP.books[i].id !== idVal && APP.books[i].nama.toLowerCase() === namaVal.toLowerCase()) {
+          isDup = true;
+          break;
+        }
+      }
+      if (isDup) {
+        namaEl.classList.add('is-invalid');
+        namaEl.classList.remove('is-valid');
+        if (namaMsg) { namaMsg.textContent = 'Nama kas "' + namaVal + '" sudah terdaftar.'; namaMsg.className = 'field-msg error'; }
+        return false;
+      }
+
+      namaEl.classList.remove('is-invalid');
+      namaEl.classList.add('is-valid');
+      if (namaMsg) { namaMsg.textContent = 'Nama kas tersedia dan siap dipakai di AI.'; namaMsg.className = 'field-msg ok'; }
+      return true;
     }
 
     function handleSubmitBookForm() {
@@ -3828,6 +4551,12 @@
 
       if (!namaVal) {
         showToast('Nama singkat buku kas wajib diisi.', 'error');
+        document.getElementById('bmNama').focus();
+        return;
+      }
+      if (!updateBookFormLivePreview()) {
+        showToast('Nama buku kas sudah terdaftar. Gunakan nama lain.', 'error');
+        document.getElementById('bmNama').focus();
         return;
       }
 
@@ -3916,12 +4645,74 @@
     }
 
     function updateQaNominalPreview() {
-      var val = Number(document.getElementById('qaParsedNominal').value || 0);
+      var nomEl = document.getElementById('qaParsedNominal');
+      var nomMsg = document.getElementById('qaNominalMsg');
+      var ketEl = document.getElementById('qaParsedKeterangan');
+      var ketMsg = document.getElementById('qaKetMsg');
+      var simEl = document.getElementById('qaBalanceSim');
+      var val = Number(nomEl ? nomEl.value : 0);
       var tipe = document.getElementById('qaParsedTipe').value;
+      var kas = document.getElementById('qaParsedKas').value;
+      var ket = String(ketEl ? ketEl.value : '').trim();
+      var rawText = String(document.getElementById('qaText') ? document.getElementById('qaText').value : '').trim();
       var el = document.getElementById('qaNominalPreview');
       if (!el) return;
-      el.textContent = (tipe === 'Pemasukan' ? '+ ' : '- ') + formatRupiah(Math.max(0, val));
+
+      el.textContent = (tipe === 'Pemasukan' ? '+ ' : '- ') + formatRupiah(Math.max(0, isNaN(val) ? 0 : val));
       el.style.color = val > 0 ? (tipe === 'Pemasukan' ? 'var(--emerald-600)' : 'var(--rose-600)') : 'var(--navy-800)';
+
+      // Validasi inline real-time
+      if (nomEl && nomMsg) {
+        if (val > 0) {
+          nomEl.classList.remove('is-invalid');
+          nomEl.classList.add('is-valid');
+          nomMsg.textContent = 'Siap dicatat: ' + formatRupiah(val);
+          nomMsg.className = 'field-msg ok';
+        } else if (rawText || APP.qaFile) {
+          nomEl.classList.add('is-invalid');
+          nomEl.classList.remove('is-valid');
+          nomMsg.textContent = 'Masukkan nominal (> Rp 0) atau klik Baca AI.';
+          nomMsg.className = 'field-msg error';
+        } else {
+          nomEl.classList.remove('is-invalid', 'is-valid');
+          nomMsg.textContent = '';
+          nomMsg.className = 'field-msg';
+        }
+      }
+
+      if (ketEl && ketMsg) {
+        if (ket) {
+          ketEl.classList.remove('is-invalid');
+          ketEl.classList.add('is-valid');
+          ketMsg.textContent = '';
+          ketMsg.className = 'field-msg';
+        } else if (val > 0) {
+          ketEl.classList.add('is-invalid');
+          ketEl.classList.remove('is-valid');
+          ketMsg.textContent = 'Lengkapi keterangan singkat transaksi.';
+          ketMsg.className = 'field-msg error';
+        } else {
+          ketEl.classList.remove('is-invalid', 'is-valid');
+          ketMsg.textContent = '';
+          ketMsg.className = 'field-msg';
+        }
+      }
+
+      // Simulasi saldo real-time otomatis (Saldo Sebelum -> Saldo Sesudah)
+      if (simEl) {
+        var bStat = (APP.latestBalancesByKas && APP.latestBalancesByKas[kas]) ? APP.latestBalancesByKas[kas] : null;
+        if (bStat && val > 0) {
+          var beforeBal = Number(bStat.saldo || 0);
+          var afterBal = tipe === 'Pemasukan' ? (beforeBal + val) : (beforeBal - val);
+          var afterCls = afterBal < 0 ? 'txt-out' : (tipe === 'Pemasukan' ? 'txt-in' : '');
+          simEl.innerHTML =
+            '<span>Estimasi Saldo <strong>' + escHtml(kas) + '</strong>:</span>' +
+            '<span class="num">' + formatRupiah(beforeBal) + ' &rarr; <strong class="' + afterCls + '">' + formatRupiah(afterBal) + '</strong>' + (afterBal < 0 ? ' (Defisit)' : '') + '</span>';
+          simEl.classList.remove('hidden');
+        } else {
+          simEl.classList.add('hidden');
+        }
+      }
     }
 
     function openQuickAiModal() {
