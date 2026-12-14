@@ -1479,7 +1479,7 @@
         </svg>
       </div>
       <h1>SMART CASH FLOW</h1>
-      <p>Sistem Pencatatan Keuangan Otomatis Berbasis WhatsApp &amp; AI. Masukkan PIN Admin untuk masuk.</p>
+      <p>Sistem Pencatatan Keuangan Otomatis Berbasis AI &amp; Google Sheets. Masukkan PIN Admin untuk masuk.</p>
       <form id="loginForm" onsubmit="event.preventDefault(); handleLoginSubmit();">
         <div class="pin-input-wrap">
           <input id="pinInput" type="password" class="pin-input" placeholder="Masukkan PIN Admin" autocomplete="current-password" required>
@@ -1508,7 +1508,7 @@
         </div>
         <div>
           <div class="brand-title">SMART CASH FLOW</div>
-          <div class="brand-sub">Auto WA &amp; AI Finance</div>
+          <div class="brand-sub">Smart AI Finance</div>
         </div>
       </div>
 
@@ -1536,15 +1536,15 @@
         </button>
         <button class="nav-item" data-view="pengaturan">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          Pengaturan &amp; WA
+          Pengaturan
         </button>
       </nav>
 
       <div class="sidebar-footer">
-        <div class="wa-badge-side">
-          <div><span class="wa-dot"></span><strong>Input via WhatsApp</strong></div>
-          <div style="margin-top:3px; opacity:0.85;">Kirim teks / foto nota &amp; ketik <strong>SALDO</strong> atau <strong>REKAP</strong>.</div>
-        </div>
+        <button id="btnSidebarQuickAi" class="wa-badge-side" style="width:100%; text-align:left; cursor:pointer; font-family:inherit;">
+          <div><span class="wa-dot"></span><strong>+ Catat Cepat AI</strong></div>
+          <div style="margin-top:3px; opacity:0.86;">Ketik transaksi santai atau jepret foto/PDF nota otomatis.</div>
+        </button>
         <button id="btnSidebarLogout" class="nav-item" style="padding:8px 12px; color:#FCA5A5;">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           Keluar Sesi
@@ -1560,7 +1560,7 @@
         <div class="topbar-left">
           <div class="topbar-title-wrap">
             <h2 id="topbarTitle">Dashboard Keuangan</h2>
-            <span id="topbarSub">Rekap gabungan &amp; 3 buku kas terpisah otomatis dari WhatsApp</span>
+            <span id="topbarSub">Rekap gabungan &amp; seluruh buku kas terpisah otomatis dengan AI</span>
           </div>
         </div>
         <div class="topbar-actions">
@@ -1568,7 +1568,7 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             Catat Cepat AI
           </button>
-          <button id="btnRefreshAll" class="btn btn-outline btn-sm" title="Sinkronkan transaksi WhatsApp terbaru">
+          <button id="btnRefreshAll" class="btn btn-outline btn-sm" title="Sinkronkan data terbaru dari Google Sheets">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
             Refresh Data
           </button>
@@ -1605,7 +1605,7 @@
         </div>
 
         <div id="offlinePreviewBanner" class="info-banner hidden no-print" style="background:#EFF7FD; border-color:#BFE0F7; color:#154C73;">
-          <span><strong>Mode Pratinjau Offline:</strong> File <code>index.html</code> sedang dibuka di luar Google Apps Script. Deploy ke Google Apps Script untuk memuat data riil Google Sheets &amp; WhatsApp.</span>
+          <span><strong>Mode Pratinjau Offline:</strong> File <code>index.html</code> belum terhubung ke backend Google Apps Script.</span>
         </div>
 
         <div id="viewRoot"></div>
@@ -1653,7 +1653,7 @@
         <div class="drawer-grid" id="mobileDrawerGrid">
           <div id="drawerBooksContainer" style="display:contents;"></div>
           <button class="drawer-item" id="btnDrawerManageBooks" style="color:var(--sky-600);">+ Kelola Buku Kas</button>
-          <button class="drawer-item" data-drawer-view="pengaturan">Pengaturan &amp; WA</button>
+          <button class="drawer-item" data-drawer-view="pengaturan">Pengaturan</button>
           <button class="drawer-item" id="btnDrawerRefresh">Refresh Data</button>
           <button class="drawer-item" id="btnDrawerLogout" style="color:#DC2626;">Keluar Sesi</button>
         </div>
@@ -1765,6 +1765,8 @@
           <textarea id="qaText" class="textarea" rows="3" placeholder="Contoh: Kantor beli tinta printer 185rb&#10;Atau: Kegiatan HUT RI terima sponsor 2jt&#10;Atau: Pribadi makan siang 45000"></textarea>
         </div>
 
+        <div id="qaActiveBooksHint" style="font-size:11.5px; color:var(--text-500); margin-top:6px;"></div>
+
         <input type="file" id="qaCameraInput" accept="image/*" capture="environment" class="hidden">
         <input type="file" id="qaFileInput" accept="image/*,application/pdf" class="hidden">
 
@@ -1809,7 +1811,7 @@
           <input type="hidden" id="bmId">
           <div class="modal-form-grid">
             <div class="field-group">
-              <label class="field-label">Nama Singkat Kas (dipakai di WA)</label>
+              <label class="field-label">Nama Singkat Kas (kata kunci AI)</label>
               <input id="bmNama" class="input" type="text" placeholder="Contoh: Toko, Tabungan, Proyek" maxlength="35" required>
             </div>
             <div class="field-group">
@@ -1896,7 +1898,7 @@
       dashboard: { title: 'Dashboard Keuangan', sub: 'Rekap gabungan & pantauan seluruh buku kas terpisah otomatis' },
       riwayat: { title: 'Riwayat & Koreksi Transaksi', sub: 'Pencarian, filter mendalam, lihat bukti Drive & koreksi data' },
       laporan: { title: 'Laporan & Ekspor PDF / Excel', sub: 'Laporan harian, bulanan, tahunan, per kategori & rekap gabungan' },
-      pengaturan: { title: 'Pengaturan, Buku Kas & Koneksi WA', sub: 'Kelola jenis buku kas, saldo awal, master kategori & uji simulasi WhatsApp' }
+      pengaturan: { title: 'Pengaturan & Manajemen Buku Kas', sub: 'Kelola jenis buku kas, saldo awal, master kategori & status AI Gemini' }
     };
 
     // ========================================================================
@@ -1975,7 +1977,7 @@
         'apiLogin', 'apiLogout', 'apiGetDashboard', 'apiGetTransactions',
         'apiUpdateTransaction', 'apiDeleteTransaction', 'apiGetReport',
         'apiGetSettings', 'apiSaveSettings', 'apiAddCategory',
-        'apiToggleCategory', 'apiSimulateWhatsApp', 'apiQuickRecordAI',
+        'apiToggleCategory', 'apiQuickRecordAI',
         'apiGetBooks', 'apiAddBook', 'apiUpdateBook', 'apiDeleteBook'
       ];
       function makeProxy(okFn, failFn) {
@@ -2076,8 +2078,9 @@
         }
       });
 
-      // Refresh & Logout buttons
+      // Catat Cepat AI & Refresh & Logout buttons
       document.getElementById('btnDesktopQuickAi').addEventListener('click', openQuickAiModal);
+      document.getElementById('btnSidebarQuickAi').addEventListener('click', openQuickAiModal);
       document.getElementById('btnMobileQuickAi').addEventListener('click', openQuickAiModal);
       document.getElementById('btnFabQuickAi').addEventListener('click', openQuickAiModal);
       document.getElementById('btnCloseQuickAi').addEventListener('click', closeQuickAiModal);
@@ -2548,16 +2551,15 @@
 
       html += '    <div class="wa-promo-card">';
       html += '      <div>';
-      html += '        <h3>Catat Instan Lewat WhatsApp + AI</h3>';
-      html += '        <p style="margin-top:6px;">Cukup kirim teks santai atau foto/PDF nota ke bot WhatsApp. Bukti tersimpan otomatis di Google Drive &amp; saldo langsung terbarui.</p>';
+      html += '        <h3>Catat Cepat dengan AI &amp; Foto Nota</h3>';
+      html += '        <p style="margin-top:6px;">Ketik transaksi santai atau langsung jepret foto struk / upload PDF nota. AI Gemini otomatis mencatat, menyimpan bukti ke Google Drive &amp; memperbarui saldo.</p>';
       html += '      </div>';
       html += '      <div class="wa-cmd-chips">';
-      html += '        <span class="wa-cmd-chip">SALDO</span>';
-      html += '        <span class="wa-cmd-chip">REKAP</span>';
-      html += '        <span class="wa-cmd-chip">REKAP BULAN</span>';
-      html += '        <span class="wa-cmd-chip">BANTUAN</span>';
+      for (var cpi = 0; cpi < Math.min(books.length, 4); cpi++) {
+        html += '      <span class="wa-cmd-chip">' + escHtml(books[cpi].nama) + '</span>';
+      }
       html += '      </div>';
-      html += '      <div><button class="hero-pill-btn" data-goto="pengaturan">Uji Simulasi &amp; Status WA</button></div>';
+      html += '      <div><button class="hero-pill-btn" onclick="openQuickAiModal()">+ Mulai Catat Cepat AI</button></div>';
       html += '    </div>';
       html += '  </div>';
       html += '</div>';
@@ -2565,7 +2567,7 @@
       // Row 4: Transaksi Terbaru
       html += '<div class="card">';
       html += '  <div class="card-header">';
-      html += '    <div><div class="card-title">Transaksi Terbaru</div><div class="card-subtitle">Catatan terbaru yang masuk dari WhatsApp maupun koreksi dashboard</div></div>';
+      html += '    <div><div class="card-title">Transaksi Terbaru</div><div class="card-subtitle">Catatan terbaru dari Catat Cepat AI maupun koreksi dashboard</div></div>';
       html += '    <button class="btn btn-outline btn-sm" data-goto="riwayat">Lihat Semua &amp; Koreksi</button>';
       html += '  </div>';
       html += renderTransactionTableHtml(data.recentTransactions, true);
@@ -3282,11 +3284,10 @@
       var h = data.configHealth;
       var books = data.books || APP.books || [];
       var cats = data.categories || [];
-      var logs = data.recentWebhookLogs || [];
 
       var html = '<div class="settings-grid">';
 
-      // Kolom Kiri: Manajemen Jenis Buku Kas + Pengaturan Umum + Uji Simulasi Pesan WA
+      // Kolom Kiri: Manajemen Jenis Buku Kas + Pengaturan Umum
       html += '<div style="display:flex; flex-direction:column; gap:16px;">';
 
       html += '  <div class="card">';
@@ -3298,7 +3299,7 @@
       for (var bi = 0; bi < books.length; bi++) {
         var bk = books[bi];
         html += '<tr>';
-        html += '  <td><div style="display:flex; align-items:center; gap:7px;"><span class="book-color-dot dot-' + escAttr(bk.warna || 'navy') + '"></span><strong>' + escHtml(bk.label) + '</strong></div><div class="cell-sub">Kata kunci WA: ' + escHtml(bk.nama) + '</div></td>';
+        html += '  <td><div style="display:flex; align-items:center; gap:7px;"><span class="book-color-dot dot-' + escAttr(bk.warna || 'navy') + '"></span><strong>' + escHtml(bk.label) + '</strong></div><div class="cell-sub">Kata kunci AI: ' + escHtml(bk.nama) + '</div></td>';
         html += '  <td class="text-right num">' + formatRupiah(bk.saldoAwal) + '</td>';
         html += '  <td><span class="badge ' + (bk.pakaiSubAcara ? 'badge-ok' : 'badge-warn') + '">' + (bk.pakaiSubAcara ? 'Aktif' : 'Tidak') + '</span></td>';
         html += '  <td><div class="action-btns">';
@@ -3311,11 +3312,11 @@
       html += '  </div>';
 
       html += '  <div class="card">';
-      html += '    <div class="card-header"><div><div class="card-title">Pengaturan Umum Pembukuan</div><div class="card-subtitle">Nama instansi &amp; buku kas default jika lupa disebut di WhatsApp</div></div></div>';
+      html += '    <div class="card-header"><div><div class="card-title">Pengaturan Umum Pembukuan</div><div class="card-subtitle">Nama instansi &amp; buku kas bawaan jika lupa disebut pada Catat Cepat AI</div></div></div>';
       html += '    <form id="settingsForm" onsubmit="event.preventDefault(); handleSaveSettings();">';
       html += '      <div class="modal-form-grid">';
       html += '        <div class="field-group"><label class="field-label">Nama Pemilik / Instansi</label><input id="cfgOwner" class="input" type="text" value="' + escAttr(s.namaPemilik) + '" required></div>';
-      html += '        <div class="field-group"><label class="field-label">Default Kas WA (Jika Lupa Disebut)</label><select id="cfgDefaultKas" class="select">';
+      html += '        <div class="field-group"><label class="field-label">Default Buku Kas AI</label><select id="cfgDefaultKas" class="select">';
       for (var dbi = 0; dbi < books.length; dbi++) {
         html += optionHtml(books[dbi].nama, books[dbi].label, s.defaultJenisKas);
       }
@@ -3327,34 +3328,16 @@
       html += '    </form>';
       html += '  </div>';
 
-      // Uji Simulasi Pesan WhatsApp (AI Parser Tester)
-      html += '  <div class="card">';
-      html += '    <div class="card-header"><div><div class="card-title">Uji Simulasi Pesan WhatsApp + AI</div><div class="card-subtitle">Coba ketik pesan transaksi atau perintah (SALDO / REKAP) untuk menguji AI Gemini &amp; balasan bot</div></div></div>';
-      html += '    <form id="simWaForm" onsubmit="event.preventDefault(); handleSimulateWa();">';
-      html += '      <div class="field-group"><label class="field-label">Contoh Pesan WhatsApp</label><input id="simWaInput" class="input" type="text" placeholder="Contoh: Kantor beli tinta printer 185rb atau ketik SALDO" required></div>';
-      html += '      <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">';
-      html += '        <span style="font-size:11.5px; color:var(--text-500);">Catatan: Pesan transaksi di sini akan benar-benar dicatat ke Google Sheets.</span>';
-      html += '        <button id="btnSimWa" type="submit" class="btn btn-emerald btn-sm">Kirim Uji Simulasi</button>';
-      html += '      </div>';
-      html += '    </form>';
-      html += '    <div id="simWaOutput" class="wa-sim-box hidden"></div>';
-      html += '  </div>';
-
       html += '</div>';
 
       // Kolom Kanan: Status Koneksi Script Properties + Master Kategori
       html += '<div style="display:flex; flex-direction:column; gap:16px;">';
 
       html += '  <div class="card">';
-      html += '    <div class="card-header"><div><div class="card-title">Status Koneksi API &amp; Keamanan</div><div class="card-subtitle">Diatur melalui Apps Script &rarr; Project Settings &rarr; Script Properties</div></div></div>';
+      html += '    <div class="card-header"><div><div class="card-title">Status Koneksi AI &amp; Keamanan</div><div class="card-subtitle">Diatur melalui Apps Script &rarr; Project Settings &rarr; Script Properties</div></div></div>';
       html += '    <div class="health-list">';
       html += healthRowHtml('PIN Admin Kustom (ADMIN_PIN)', h.adminPinSet);
-      html += healthRowHtml('Whitelist 1 Nomor WA Admin (ADMIN_WA_NUMBER)', h.adminWaSet);
       html += healthRowHtml('Google Gemini API Key (' + h.geminiModel + ')', h.geminiKeySet);
-      html += healthRowHtml('Fonnte Token — WA Tanpa Meta (FONNTE_TOKEN)', h.fonnteTokenSet);
-      html += healthRowHtml('Meta WA Access Token (Opsional — WA_ACCESS_TOKEN)', h.waTokenSet);
-      html += healthRowHtml('Meta WA Phone ID (Opsional — WA_PHONE_NUMBER_ID)', h.waPhoneIdSet);
-      html += healthRowHtml('Meta WA Verify Token (Opsional — WA_VERIFY_TOKEN)', h.waVerifySet);
       html += '    </div>';
       html += '  </div>';
 
@@ -3384,21 +3367,6 @@
       html += '  </div>';
 
       html += '</div>';
-      html += '</div>';
-
-      // Log Webhook Terbaru (Full Width)
-      html += '<div class="card" style="margin-top:16px;">';
-      html += '  <div class="card-header"><div><div class="card-title">Log Aktivitas Webhook WhatsApp Terbaru</div><div class="card-subtitle">Memantau pesan masuk, status verifikasi nomor Admin &amp; anti-duplikasi</div></div></div>';
-      if (logs.length === 0) {
-        html += '<div class="empty-state">Belum ada aktivitas webhook WhatsApp tercatat.</div>';
-      } else {
-        html += '<div class="table-wrap"><table class="data-table"><thead><tr><th>Waktu (WIB)</th><th>Pengirim</th><th>Status</th><th>Catatan</th></tr></thead><tbody>';
-        for (var l = 0; l < logs.length; l++) {
-          var lg = logs[l];
-          html += '<tr><td style="white-space:nowrap;">' + escHtml(lg.waktu) + '</td><td>' + escHtml(lg.pengirim || '-') + '</td><td><span class="badge ' + (lg.status === 'Sukses' || lg.status === 'Perintah' ? 'badge-ok' : 'badge-warn') + '">' + escHtml(lg.status) + '</span></td><td>' + escHtml(lg.catatan) + '</td></tr>';
-        }
-        html += '</tbody></table></div>';
-      }
       html += '</div>';
 
       document.getElementById('viewRoot').innerHTML = html;
@@ -3482,37 +3450,6 @@
           handleServerError(err, 'Gagal mengubah status kategori.');
         })
         .apiToggleCategory(APP.token, idKat);
-    }
-
-    function handleSimulateWa() {
-      var inputEl = document.getElementById('simWaInput');
-      var btn = document.getElementById('btnSimWa');
-      var outEl = document.getElementById('simWaOutput');
-      var pesan = String(inputEl.value || '').trim();
-      if (!pesan) return;
-
-      btn.disabled = true;
-      btn.textContent = 'Memproses AI...';
-      outEl.classList.add('hidden');
-
-      getBackendRunner()
-        .withSuccessHandler(function (res) {
-          btn.disabled = false;
-          btn.textContent = 'Kirim Uji Simulasi';
-          outEl.textContent = (res && res.replyText) ? res.replyText : 'Selesai diproses.';
-          outEl.classList.remove('hidden');
-          if (res && res.success && !res.isCommand) {
-            invalidateAllCaches();
-            inputEl.value = '';
-            showToast('Transaksi simulasi berhasil dicatat ke Google Sheets!', 'success');
-          }
-        })
-        .withFailureHandler(function (err) {
-          btn.disabled = false;
-          btn.textContent = 'Kirim Uji Simulasi';
-          handleServerError(err, 'Gagal menjalankan simulasi WA.');
-        })
-        .apiSimulateWhatsApp(APP.token, pesan);
     }
 
     // ========================================================================
@@ -3709,7 +3646,7 @@
       for (var i = 0; i < APP.books.length; i++) {
         var b = APP.books[i];
         html += '<tr>';
-        html += '  <td><div style="display:flex; align-items:center; gap:7px;"><span class="book-color-dot dot-' + escAttr(b.warna || 'navy') + '"></span><strong>' + escHtml(b.label) + '</strong></div><div class="cell-sub">Kata WA: ' + escHtml(b.nama) + (b.pakaiSubAcara ? ' &bull; Sub-Acara Aktif' : '') + '</div></td>';
+        html += '  <td><div style="display:flex; align-items:center; gap:7px;"><span class="book-color-dot dot-' + escAttr(b.warna || 'navy') + '"></span><strong>' + escHtml(b.label) + '</strong></div><div class="cell-sub">Kata AI: ' + escHtml(b.nama) + (b.pakaiSubAcara ? ' &bull; Sub-Acara Aktif' : '') + '</div></td>';
         html += '  <td class="text-right num">' + formatRupiah(b.saldoAwal) + '</td>';
         html += '  <td><div class="action-btns">';
         html += '    <button type="button" class="btn btn-outline btn-sm" data-action="edit-book" data-id="' + escAttr(b.id) + '">Edit</button>';
@@ -3836,6 +3773,10 @@
       document.getElementById('qaFilePreview').innerHTML = '';
       document.getElementById('qaResultBox').classList.add('hidden');
       document.getElementById('qaResultBox').textContent = '';
+      var hintEl = document.getElementById('qaActiveBooksHint');
+      if (hintEl && APP.books && APP.books.length) {
+        hintEl.innerHTML = 'Buku Kas Aktif: <strong>' + escHtml(APP.books.map(function (b) { return b.nama; }).join(', ')) + '</strong>';
+      }
       document.getElementById('quickAiModal').classList.remove('hidden');
       setTimeout(function () {
         var ta = document.getElementById('qaText');
@@ -4007,7 +3948,7 @@
     // ========================================================================
     function renderTransactionTableHtml(items, withActions) {
       if (!items || items.length === 0) {
-        return '<div class="empty-state">Belum ada transaksi yang sesuai. Kirim transaksi lewat WhatsApp agar otomatis muncul di sini.</div>';
+        return '<div class="empty-state">Belum ada transaksi yang sesuai. Klik tombol <strong>+ Catat Cepat AI</strong> untuk mencatat transaksi baru.</div>';
       }
 
       var html = '<div class="table-wrap"><table class="data-table"><thead><tr>';
@@ -4038,7 +3979,7 @@
         html += '  </td>';
         html += '  <td>';
         html += '    <div style="font-weight:500;">' + escHtml(t.keterangan || '-') + '</div>';
-        html += '    <div class="cell-sub">Sumber: ' + escHtml(t.sumber || 'WhatsApp') + '</div>';
+        html += '    <div class="cell-sub">Sumber: ' + escHtml(t.sumber || 'Catat Cepat AI') + '</div>';
         html += '  </td>';
         html += '  <td class="text-right num" style="white-space:nowrap; font-weight:800; color:' + (isMasuk ? 'var(--emerald-600)' : 'var(--rose-600)') + ';">' + (isMasuk ? '+ ' : '- ') + formatRupiah(t.nominal) + '</td>';
         html += '  <td>';

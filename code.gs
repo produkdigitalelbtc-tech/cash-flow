@@ -2,16 +2,15 @@
  * ============================================================================
  * SMART CASH FLOW - code.gs
  * Backend Google Apps Script:
- * - Web App Controller (doGet) & WhatsApp Cloud API Webhook (doGet + doPost)
- * - Integrasi Google Gemini API (AI/OCR Teks, Foto Nota, PDF)
+ * - Web App Controller (doGet) & Hybrid JSON API Router (doPost untuk Vercel)
+ * - Catat Cepat AI: Google Gemini API (AI/OCR Teks, Foto Nota, PDF)
  * - Manajemen Bukti Google Drive & Database Google Sheets (Index-Based COL)
- * - Isolasi 3 Pembukuan (Kantor, Pribadi, Kegiatan) + Rekap Gabungan
+ * - Manajemen Buku Kas Dinamis (MasterKas) + Isolasi Saldo + Rekap Gabungan
  * - Search, Filter & Pagination Murni di Backend + Koreksi Data + Laporan
  * ============================================================================
  */
 
 var APP_TZ = 'Asia/Jakarta';
-var WA_GRAPH_VERSION = 'v21.0';
 var DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
 var SESSION_TTL_SEC = 21600; // 6 jam
 
@@ -19,8 +18,7 @@ var SHEET_NAMES = {
   TRANSAKSI: 'Transaksi',
   KAS: 'MasterKas',
   KATEGORI: 'MasterKategori',
-  PENGATURAN: 'Pengaturan',
-  LOG_WEBHOOK: 'LogWebhook'
+  PENGATURAN: 'Pengaturan'
 };
 
 var COL_KAS = {
@@ -66,36 +64,15 @@ var COL_CFG = {
   KETERANGAN: 2  // C: Keterangan
 };
 
-var COL_LOG = {
-  WAKTU: 0,       // A: Waktu
-  ID_PESAN_WA: 1, // B: IdPesanWA
-  PENGIRIM: 2,    // C: Pengirim
-  STATUS: 3,      // D: StatusProses
-  CATATAN: 4      // E: Catatan
-};
-
 var DEFAULT_ACCENT_COLORS = ['navy', 'emerald', 'amber', 'purple', 'teal', 'rose'];
 
 // ============================================================================
-// 1. ENTRY POINTS: doGet (Webhook Verify + Web App) & doPost (WhatsApp Webhook)
+// 1. ENTRY POINTS: doGet (Web App) & doPost (Hybrid JSON API untuk Vercel)
 // ============================================================================
 
-function doGet(e) {
-  // Mode 1: Verifikasi Webhook WhatsApp Business Cloud API (Meta Developer)
-  if (e && e.parameter && e.parameter['hub.mode'] === 'subscribe') {
-    var verifyToken = getProp_('WA_VERIFY_TOKEN', '');
-    var incomingToken = e.parameter['hub.verify_token'] || '';
-    var challenge = e.parameter['hub.challenge'] || '';
-
-    if (verifyToken && incomingToken === verifyToken) {
-      return ContentService.createTextOutput(challenge).setMimeType(ContentService.MimeType.TEXT);
-    }
-    return ContentService.createTextOutput('Forbidden: Invalid Verify Token').setMimeType(ContentService.MimeType.TEXT);
-  }
-
-  // Mode 2: Render Dashboard Web App SMART CASH FLOW
+function doGet() {
   return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('SMART CASH FLOW - Sistem Keuangan Otomatis')
+    .setTitle('SMART CASH FLOW - Sistem Keuangan Otomatis AI')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no');
 }
@@ -103,209 +80,17 @@ function doGet(e) {
 function doPost(e) {
   try {
     if (!e || !e.postData || !e.postData.contents) {
-      return jsonResponse_({ status: 'empty_body' });
+      return jsonResponse_({ ok: false, error: 'Body permintaan kosong.' });
     }
 
     var body = JSON.parse(e.postData.contents);
-    if (!body) {
-      return jsonResponse_({ status: 'invalid_json' });
+    if (!body || !body.webAction) {
+      return jsonResponse_({ ok: false, error: 'Aksi API tidak valid.' });
     }
 
-    // JALUR 0: Web App External JSON API (Vercel / Hybrid Frontend — bebas CORS via text/plain)
-    if (body.webAction) {
-      return jsonResponse_(handleWebApiRequest_(body));
-    }
-
-    // JALUR 1: Webhook Fonnte (WhatsApp tanpa Meta/Facebook — scan QR)
-    if (body.sender && (body.message !== undefined || body.url !== undefined)) {
-      return jsonResponse_(handleIncomingFonnteWebhook_(body));
-    }
-
-    // JALUR 2: Webhook Resmi Meta WhatsApp Business Cloud API
-    if (!body.entry || !body.entry.length) {
-      return jsonResponse_({ status: 'no_entry' });
-    }
-
-    var entry = body.entry[0];
-    var changes = entry.changes || [];
-    if (!changes.length || !changes[0].value) {
-      return jsonResponse_({ status: 'no_changes' });
-    }
-
-    var value = changes[0].value;
-    var messages = value.messages || [];
-    if (!messages.length) {
-      // Event delivery/read status dari Meta, abaikan dengan tenang
-      return jsonResponse_({ status: 'ignored_status_event' });
-    }
-
-    var msg = messages[0];
-    var senderRaw = String(msg.from || '');
-    var senderNorm = normalizePhone_(senderRaw);
-    var adminWa = normalizePhone_(getProp_('ADMIN_WA_NUMBER', ''));
-    var waMsgId = String(msg.id || '');
-
-    // Keamanan 1 Admin: Hanya proses pesan dari nomor Admin yang terdaftar
-    if (!adminWa || senderNorm !== adminWa) {
-      appendWebhookLog_(waMsgId, senderNorm, 'Ditolak', 'Nomor bukan Admin terdaftar (Meta)');
-      return jsonResponse_({ status: 'unauthorized_sender' });
-    }
-
-    // Pencegahan Duplikasi Retry Meta (Cache + Lock + Sheet Check)
-    if (waMsgId && isDuplicateWaMessage_(waMsgId)) {
-      return jsonResponse_({ status: 'duplicate_ignored' });
-    }
-
-    var result = handleIncomingAdminMessage_(msg, senderRaw);
-    return jsonResponse_(result);
+    return jsonResponse_(handleWebApiRequest_(body));
   } catch (err) {
-    appendWebhookLog_('', '', 'Error', 'doPost exception: ' + err.message);
-    return jsonResponse_({ status: 'error', message: err.message });
-  }
-}
-
-/**
- * Handler Webhook Fonnte (WhatsApp Gateway Indonesia tanpa akun Facebook/Meta).
- * Payload umum Fonnte: { device, sender, message, text, member, name, location, url, filename, extension, inboxid }
- */
-function handleIncomingFonnteWebhook_(body) {
-  // Abaikan pesan dari grup (jika ada field member atau sender mengandung @g.us)
-  var rawSender = String(body.sender || '');
-  if (rawSender.indexOf('@g.us') >= 0 || (body.member && String(body.member).trim() !== '')) {
-    return { status: 'ignored_group_message' };
-  }
-
-  var senderNorm = normalizePhone_(rawSender.split('@')[0]);
-  var adminWa = normalizePhone_(getProp_('ADMIN_WA_NUMBER', ''));
-  var textBody = String(body.message || body.text || '').trim();
-  var mediaUrl = String(body.url || '').trim();
-  var mediaFilename = String(body.filename || '').trim();
-  var waMsgId = body.inboxid
-    ? ('FONNTE-' + String(body.inboxid))
-    : ('FONNTE-' + senderNorm + '-' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, textBody + '|' + mediaUrl)).substring(0, 14));
-
-  // Keamanan 1 Admin: Hanya terima pesan dari ADMIN_WA_NUMBER
-  if (!adminWa || senderNorm !== adminWa) {
-    appendWebhookLog_(waMsgId, senderNorm, 'Ditolak', 'Nomor bukan Admin terdaftar (Fonnte)');
-    return { status: 'unauthorized_sender' };
-  }
-
-  if (!textBody && !mediaUrl) {
-    return { status: 'empty_fonnte_message' };
-  }
-
-  // Pencegahan Duplikasi
-  if (isDuplicateWaMessage_(waMsgId)) {
-    return { status: 'duplicate_ignored' };
-  }
-
-  // Perintah Cepat WhatsApp via Fonnte
-  if (!mediaUrl && textBody) {
-    var upperCmd = textBody.toUpperCase().replace(/\s+/g, ' ').trim();
-    if (upperCmd === 'SALDO' || upperCmd === 'CEK SALDO') {
-      sendFonnteText_(senderNorm, buildWaSaldoReply_());
-      appendWebhookLog_(waMsgId, senderNorm, 'Perintah', 'Fonnte: SALDO');
-      return { status: 'command_saldo' };
-    }
-    if (upperCmd === 'REKAP' || upperCmd === 'REKAP HARI INI' || upperCmd === 'REKAP HARIAN') {
-      sendFonnteText_(senderNorm, buildWaRekapReply_('harian'));
-      appendWebhookLog_(waMsgId, senderNorm, 'Perintah', 'Fonnte: REKAP HARIAN');
-      return { status: 'command_rekap_harian' };
-    }
-    if (upperCmd === 'REKAP BULAN' || upperCmd === 'REKAP BULAN INI' || upperCmd === 'REKAP BULANAN') {
-      sendFonnteText_(senderNorm, buildWaRekapReply_('bulanan'));
-      appendWebhookLog_(waMsgId, senderNorm, 'Perintah', 'Fonnte: REKAP BULANAN');
-      return { status: 'command_rekap_bulanan' };
-    }
-    if (upperCmd === 'BANTUAN' || upperCmd === 'HELP' || upperCmd === 'MENU') {
-      sendFonnteText_(senderNorm, buildWaHelpReply_());
-      appendWebhookLog_(waMsgId, senderNorm, 'Perintah', 'Fonnte: BANTUAN');
-      return { status: 'command_help' };
-    }
-  }
-
-  var mediaBlob = null;
-  var mediaMime = '';
-  if (mediaUrl) {
-    mediaBlob = downloadFonnteMedia_(mediaUrl, mediaFilename);
-    if (mediaBlob) {
-      mediaMime = mediaBlob.getContentType() || 'image/jpeg';
-    }
-  }
-
-  var recordRes = processAndSaveWaTransaction_({
-    textBody: textBody,
-    mediaBlob: mediaBlob,
-    mediaMime: mediaMime,
-    sumberInput: mediaBlob ? 'WhatsApp Fonnte Media' : 'WhatsApp Fonnte',
-    waMsgId: waMsgId,
-    sender: senderNorm
-  });
-
-  sendFonnteText_(senderNorm, recordRes.replyText);
-  if (!recordRes.success) {
-    appendWebhookLog_(waMsgId, senderNorm, 'Gagal', 'Fonnte: ' + (recordRes.error || 'Nominal tidak terbaca'));
-    return { status: 'parse_failed' };
-  }
-
-  appendWebhookLog_(waMsgId, senderNorm, 'Sukses', 'Fonnte: Tercatat ' + recordRes.trx.id);
-  return { status: 'recorded', id: recordRes.trx.id };
-}
-
-/**
- * Mengunduh lampiran foto/PDF dari URL webhook Fonnte.
- */
-function downloadFonnteMedia_(mediaUrl, filename) {
-  if (!mediaUrl) return null;
-  try {
-    var resp = UrlFetchApp.fetch(mediaUrl, {
-      method: 'get',
-      muteHttpExceptions: true
-    });
-    if (resp.getResponseCode() !== 200) {
-      Logger.log('Gagal unduh media Fonnte: HTTP ' + resp.getResponseCode());
-      return null;
-    }
-    var blob = resp.getBlob();
-    var ext = getExtensionFromMime_(blob.getContentType());
-    blob.setName(filename || ('bukti_fonnte_' + new Date().getTime() + '.' + ext));
-    return blob;
-  } catch (err) {
-    Logger.log('Error unduh media Fonnte: ' + err.message);
-    return null;
-  }
-}
-
-/**
- * Mengirim balasan teks ke WhatsApp melalui API Fonnte.
- */
-function sendFonnteText_(targetNumber, messageText) {
-  var token = getProp_('FONNTE_TOKEN', '');
-  if (!token || !targetNumber) {
-    Logger.log('Fonnte reply skipped (FONNTE_TOKEN belum disetel). Pesan:\n' + messageText);
-    return false;
-  }
-
-  try {
-    var resp = UrlFetchApp.fetch('https://api.fonnte.com/send', {
-      method: 'post',
-      headers: {
-        Authorization: token
-      },
-      payload: {
-        target: normalizePhone_(targetNumber),
-        message: String(messageText || '')
-      },
-      muteHttpExceptions: true
-    });
-    if (resp.getResponseCode() < 200 || resp.getResponseCode() >= 300) {
-      Logger.log('Gagal kirim Fonnte: HTTP ' + resp.getResponseCode() + ' ' + resp.getContentText());
-      return false;
-    }
-    return true;
-  } catch (err) {
-    Logger.log('Exception kirim Fonnte: ' + err.message);
-    return false;
+    return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Terjadi kesalahan server.' });
   }
 }
 
@@ -336,7 +121,6 @@ function handleWebApiRequest_(body) {
     else if (action === 'apiSaveSettings') data = apiSaveSettings(args[0], args[1]);
     else if (action === 'apiAddCategory') data = apiAddCategory(args[0], args[1]);
     else if (action === 'apiToggleCategory') data = apiToggleCategory(args[0], args[1]);
-    else if (action === 'apiSimulateWhatsApp') data = apiSimulateWhatsApp(args[0], args[1]);
     else if (action === 'apiQuickRecordAI') data = apiQuickRecordAI(args[0], args[1]);
     else if (action === 'apiGetBooks') data = apiGetBooks(args[0]);
     else if (action === 'apiAddBook') data = apiAddBook(args[0], args[1]);
@@ -351,96 +135,13 @@ function handleWebApiRequest_(body) {
 }
 
 // ============================================================================
-// 2. PEMROSESAN PESAN WHATSAPP, PERINTAH CEPAT, MEDIA DRIVE & AI GEMINI
+// 2. MESIN CATAT CEPAT AI (GOOGLE GEMINI MULTIMODAL + ARSIP GOOGLE DRIVE)
 // ============================================================================
 
-function handleIncomingAdminMessage_(msg, replyTo) {
-  var waMsgId = String(msg.id || '');
-  var msgType = String(msg.type || '');
-  var textBody = '';
-  var mediaId = '';
-  var mediaMime = '';
-  var mediaFilename = '';
-  var sumberInput = 'WhatsApp Teks';
-
-  if (msgType === 'text' && msg.text) {
-    textBody = String(msg.text.body || '').trim();
-  } else if (msgType === 'image' && msg.image) {
-    mediaId = String(msg.image.id || '');
-    mediaMime = String(msg.image.mime_type || 'image/jpeg');
-    textBody = String(msg.image.caption || '').trim();
-    sumberInput = 'WhatsApp Media';
-  } else if (msgType === 'document' && msg.document) {
-    mediaId = String(msg.document.id || '');
-    mediaMime = String(msg.document.mime_type || 'application/pdf');
-    mediaFilename = String(msg.document.filename || 'nota.pdf');
-    textBody = String(msg.document.caption || '').trim();
-    sumberInput = 'WhatsApp Media';
-  } else {
-    sendWhatsAppText_(replyTo, 'Maaf, format pesan "' + msgType + '" belum didukung. Silakan kirim teks transaksi, foto nota, atau dokumen PDF.');
-    appendWebhookLog_(waMsgId, replyTo, 'Diabaikan', 'Tipe pesan tidak didukung: ' + msgType);
-    return { status: 'unsupported_type' };
-  }
-
-  // Cek Perintah Cepat WhatsApp (jika tidak ada media lampiran)
-  if (!mediaId && textBody) {
-    var upperCmd = textBody.toUpperCase().replace(/\s+/g, ' ').trim();
-    if (upperCmd === 'SALDO' || upperCmd === 'CEK SALDO') {
-      var saldoReply = buildWaSaldoReply_();
-      sendWhatsAppText_(replyTo, saldoReply);
-      appendWebhookLog_(waMsgId, replyTo, 'Perintah', 'Perintah SALDO');
-      return { status: 'command_saldo' };
-    }
-    if (upperCmd === 'REKAP' || upperCmd === 'REKAP HARI INI' || upperCmd === 'REKAP HARIAN') {
-      var dailyReply = buildWaRekapReply_('harian');
-      sendWhatsAppText_(replyTo, dailyReply);
-      appendWebhookLog_(waMsgId, replyTo, 'Perintah', 'Perintah REKAP HARIAN');
-      return { status: 'command_rekap_harian' };
-    }
-    if (upperCmd === 'REKAP BULAN' || upperCmd === 'REKAP BULAN INI' || upperCmd === 'REKAP BULANAN') {
-      var monthlyReply = buildWaRekapReply_('bulanan');
-      sendWhatsAppText_(replyTo, monthlyReply);
-      appendWebhookLog_(waMsgId, replyTo, 'Perintah', 'Perintah REKAP BULANAN');
-      return { status: 'command_rekap_bulanan' };
-    }
-    if (upperCmd === 'BANTUAN' || upperCmd === 'HELP' || upperCmd === 'MENU') {
-      sendWhatsAppText_(replyTo, buildWaHelpReply_());
-      appendWebhookLog_(waMsgId, replyTo, 'Perintah', 'Perintah BANTUAN');
-      return { status: 'command_help' };
-    }
-  }
-
-  // Unduh media dari Meta Graph API jika ada foto/PDF bukti
-  var mediaBlob = null;
-  if (mediaId) {
-    mediaBlob = downloadWhatsAppMedia_(mediaId, mediaMime, mediaFilename);
-  }
-
-  // Proses ekstraksi AI/OCR + penyimpanan ke Sheets & Drive
-  var recordRes = processAndSaveWaTransaction_({
-    textBody: textBody,
-    mediaBlob: mediaBlob,
-    mediaMime: mediaMime,
-    sumberInput: sumberInput,
-    waMsgId: waMsgId,
-    sender: replyTo
-  });
-
-  if (!recordRes.success) {
-    sendWhatsAppText_(replyTo, recordRes.replyText);
-    appendWebhookLog_(waMsgId, replyTo, 'Gagal', recordRes.error || 'Nominal tidak terbaca');
-    return { status: 'parse_failed' };
-  }
-
-  sendWhatsAppText_(replyTo, recordRes.replyText);
-  appendWebhookLog_(waMsgId, replyTo, 'Sukses', 'Tercatat ' + recordRes.trx.id);
-  return { status: 'recorded', id: recordRes.trx.id };
-}
-
 /**
- * Core processor untuk mencatat transaksi dari teks/media WA (juga dipakai fitur Uji Simulasi di Pengaturan).
+ * Core processor untuk mencatat transaksi dari teks santai dan/atau foto/PDF nota.
  */
-function processAndSaveWaTransaction_(input) {
+function processAndSaveAiTransaction_(input) {
   var settings = readSettingsMap_();
   var activeBooks = getActiveBooks_();
   var defaultKas = sanitizeJenisKas_(settings.DefaultJenisKas || '', activeBooks);
@@ -479,7 +180,7 @@ function processAndSaveWaTransaction_(input) {
   var kategori = cleanText_(parsed.kategori || (tipe === 'Pemasukan' ? 'Pemasukan Lainnya' : 'Pengeluaran Lainnya'), 60);
   var nominal = Math.abs(Math.round(Number(parsed.nominal) || 0));
   var tanggal = isValidDateStr_(parsed.tanggal) ? parsed.tanggal : formatWibDate_(new Date());
-  var keterangan = cleanText_(parsed.keterangan || input.textBody || 'Transaksi via WhatsApp', 220);
+  var keterangan = cleanText_(parsed.keterangan || input.textBody || 'Catat Cepat AI', 220);
 
   // LockService untuk penomoran sekuensial aman (MAX + 1) & anti-tabrakan
   var lock = LockService.getScriptLock();
@@ -515,7 +216,7 @@ function processAndSaveWaTransaction_(input) {
       keterangan,
       linkBukti,
       idFileDrive,
-      input.sumberInput || 'WhatsApp Teks',
+      input.sumberInput || 'Catat Cepat AI',
       cleanText_(input.textBody || (input.mediaBlob ? '[Lampiran Media]' : ''), 300),
       input.waMsgId || '',
       'Aktif'
@@ -757,45 +458,6 @@ function extractNominalFromIndoText_(text) {
 }
 
 /**
- * Mengunduh file media (foto/PDF) dari WhatsApp Business Cloud API.
- */
-function downloadWhatsAppMedia_(mediaId, mimeType, filename) {
-  var token = getProp_('WA_ACCESS_TOKEN', '');
-  if (!token || !mediaId) return null;
-
-  var metaUrl = 'https://graph.facebook.com/' + WA_GRAPH_VERSION + '/' + encodeURIComponent(mediaId);
-  var metaResp = UrlFetchApp.fetch(metaUrl, {
-    method: 'get',
-    headers: { Authorization: 'Bearer ' + token },
-    muteHttpExceptions: true
-  });
-
-  if (metaResp.getResponseCode() !== 200) {
-    Logger.log('Gagal mengambil URL media WA: ' + metaResp.getContentText());
-    return null;
-  }
-
-  var metaJson = JSON.parse(metaResp.getContentText());
-  if (!metaJson || !metaJson.url) return null;
-
-  var fileResp = UrlFetchApp.fetch(metaJson.url, {
-    method: 'get',
-    headers: { Authorization: 'Bearer ' + token },
-    muteHttpExceptions: true
-  });
-
-  if (fileResp.getResponseCode() !== 200) {
-    Logger.log('Gagal mengunduh file media WA: HTTP ' + fileResp.getResponseCode());
-    return null;
-  }
-
-  var blob = fileResp.getBlob();
-  var ext = getExtensionFromMime_(mimeType || blob.getContentType());
-  blob.setName(filename || ('bukti_' + new Date().getTime() + '.' + ext));
-  return blob;
-}
-
-/**
  * Menyimpan bukti transaksi ke Google Drive: SMART CASH FLOW / [JenisKas] / [YYYY-MM]
  */
 function saveProofToDrive_(blob, jenisKas, tanggal, trxId, rootFolderId) {
@@ -827,143 +489,6 @@ function saveProofToDrive_(blob, jenisKas, tanggal, trxId, rootFolderId) {
     id: file.getId(),
     url: file.getUrl()
   };
-}
-
-/**
- * Mengirim pesan balasan teks melalui WhatsApp Business Cloud API.
- */
-function sendWhatsAppText_(toNumber, messageText) {
-  var token = getProp_('WA_ACCESS_TOKEN', '');
-  var phoneId = getProp_('WA_PHONE_NUMBER_ID', '');
-  if (!token || !phoneId || !toNumber) {
-    Logger.log('WA reply skipped (token/phoneId belum disetel). Pesan:\n' + messageText);
-    return false;
-  }
-
-  var url = 'https://graph.facebook.com/' + WA_GRAPH_VERSION + '/' + encodeURIComponent(phoneId) + '/messages';
-  var payload = {
-    messaging_product: 'whatsapp',
-    recipient_type: 'individual',
-    to: normalizePhone_(toNumber),
-    type: 'text',
-    text: {
-      preview_url: false,
-      body: String(messageText || '')
-    }
-  };
-
-  var resp = UrlFetchApp.fetch(url, {
-    method: 'post',
-    contentType: 'application/json',
-    headers: { Authorization: 'Bearer ' + token },
-    payload: JSON.stringify(payload),
-    muteHttpExceptions: true
-  });
-
-  if (resp.getResponseCode() < 200 || resp.getResponseCode() >= 300) {
-    Logger.log('Gagal kirim WA: HTTP ' + resp.getResponseCode() + ' ' + resp.getContentText());
-    return false;
-  }
-  return true;
-}
-
-function buildWaSaldoReply_() {
-  var bal = computeAllBalances_();
-  var books = bal.books || getActiveBooks_();
-  var lines = [
-    '*SMART CASH FLOW - CEK SALDO*',
-    'Per ' + formatWibDateTime_(new Date()) + ' WIB',
-    '---------------------------'
-  ];
-
-  for (var i = 0; i < books.length; i++) {
-    var bk = books[i];
-    var bStat = bal.byKas[bk.nama] || { saldo: bk.saldoAwal };
-    lines.push((i + 1) + '. ' + bk.label + ': ' + formatRupiah_(bStat.saldo));
-  }
-
-  lines.push('---------------------------');
-  lines.push('*TOTAL REKAP GABUNGAN:*');
-  lines.push('*' + formatRupiah_(bal.totalGabungan) + '*');
-
-  if (bal.eventRecap && bal.eventRecap.length > 0) {
-    lines.push('');
-    lines.push('Rincian Saldo per Acara/Sub:');
-    var maxEv = Math.min(bal.eventRecap.length, 5);
-    for (var e = 0; e < maxEv; e++) {
-      var ev = bal.eventRecap[e];
-      lines.push('- ' + ev.namaKegiatan + ': ' + formatRupiah_(ev.saldo));
-    }
-  }
-  return lines.join('\n');
-}
-
-function buildWaRekapReply_(mode) {
-  var today = formatWibDate_(new Date());
-  var ym = today.substring(0, 7);
-  var books = getActiveBooks_();
-  var rows = readAllActiveTransactions_();
-
-  var totals = {};
-  for (var b = 0; b < books.length; b++) {
-    totals[books[b].nama] = { label: books[b].label, in: 0, out: 0, count: 0 };
-  }
-
-  for (var i = 0; i < rows.length; i++) {
-    var r = rows[i];
-    var match = mode === 'harian' ? (r.tanggal === today) : (r.tanggal.substring(0, 7) === ym);
-    if (!match || !totals[r.jenisKas]) continue;
-    totals[r.jenisKas].count++;
-    if (r.tipe === 'Pemasukan') totals[r.jenisKas].in += r.nominal;
-    else totals[r.jenisKas].out += r.nominal;
-  }
-
-  var title = mode === 'harian'
-    ? '*REKAP HARI INI (' + formatIndoDate_(today) + ')*'
-    : '*REKAP BULAN INI (' + ym + ')*';
-
-  var lines = [title, '---------------------------'];
-  var grandIn = 0;
-  var grandOut = 0;
-
-  for (var k = 0; k < books.length; k++) {
-    var kas = books[k].nama;
-    var t = totals[kas];
-    grandIn += t.in;
-    grandOut += t.out;
-    lines.push('*' + t.label + '* (' + t.count + ' trx)');
-    lines.push('  Masuk : ' + formatRupiah_(t.in));
-    lines.push('  Keluar: ' + formatRupiah_(t.out));
-  }
-
-  lines.push('---------------------------');
-  lines.push('*Total Gabungan Periode:*');
-  lines.push('Masuk : ' + formatRupiah_(grandIn));
-  lines.push('Keluar: ' + formatRupiah_(grandOut));
-  lines.push('Selisih: ' + formatRupiah_(grandIn - grandOut));
-
-  return lines.join('\n');
-}
-
-function buildWaHelpReply_() {
-  var books = getActiveBooks_();
-  var kasListStr = books.map(function (b) { return b.nama; }).join(', ');
-  return [
-    '*PANDUAN SMART CASH FLOW*',
-    '---------------------------',
-    'Buku Kas Aktif: ' + kasListStr,
-    '',
-    'Kirim pesan biasa atau foto/PDF nota untuk mencatat otomatis:',
-    '1. "' + (books[0] ? books[0].nama : 'Kantor') + ' beli kertas A4 110rb"',
-    '2. "Makan siang 45000"',
-    '3. Kirim foto struk / PDF + keterangan singkat',
-    '',
-    '*Perintah Cepat:*',
-    '- Ketik *SALDO* : Cek saldo seluruh buku kas & gabungan',
-    '- Ketik *REKAP* : Rekap transaksi hari ini',
-    '- Ketik *REKAP BULAN* : Rekap transaksi bulan ini',
-    '- Ketik *BANTUAN* : Tampilkan panduan ini'
-  ].join('\n');
 }
 
 // ============================================================================
@@ -1019,11 +544,6 @@ function assertAuth_(token) {
 function getConfigHealth_() {
   return {
     adminPinSet: Boolean(getProp_('ADMIN_PIN', '')),
-    adminWaSet: Boolean(getProp_('ADMIN_WA_NUMBER', '')),
-    fonnteTokenSet: Boolean(getProp_('FONNTE_TOKEN', '')),
-    waTokenSet: Boolean(getProp_('WA_ACCESS_TOKEN', '')),
-    waPhoneIdSet: Boolean(getProp_('WA_PHONE_NUMBER_ID', '')),
-    waVerifySet: Boolean(getProp_('WA_VERIFY_TOKEN', '')),
     geminiKeySet: Boolean(getProp_('GEMINI_API_KEY', '')),
     geminiModel: getProp_('GEMINI_MODEL', DEFAULT_GEMINI_MODEL) || DEFAULT_GEMINI_MODEL
   };
@@ -1564,8 +1084,7 @@ function apiGetSettings(token) {
     },
     books: activeBooks,
     categories: allCats,
-    configHealth: getConfigHealth_(),
-    recentWebhookLogs: readRecentWebhookLogs_(12)
+    configHealth: getConfigHealth_()
   };
 }
 
@@ -1696,42 +1215,8 @@ function apiToggleCategory(token, idKategori) {
 }
 
 /**
- * Fitur Uji Simulasi Pesan WhatsApp dari halaman Pengaturan (memudahkan Admin tes AI/OCR tanpa keluar dashboard).
- */
-function apiSimulateWhatsApp(token, pesanTeks) {
-  assertAuth_(token);
-  var text = String(pesanTeks || '').trim();
-  if (!text) throw new Error('Ketik contoh pesan transaksi terlebih dahulu.');
-
-  var upper = text.toUpperCase().replace(/\s+/g, ' ').trim();
-  if (upper === 'SALDO' || upper === 'CEK SALDO') {
-    return { success: true, isCommand: true, replyText: buildWaSaldoReply_() };
-  }
-  if (upper === 'REKAP' || upper === 'REKAP HARI INI') {
-    return { success: true, isCommand: true, replyText: buildWaRekapReply_('harian') };
-  }
-  if (upper === 'REKAP BULAN' || upper === 'REKAP BULAN INI') {
-    return { success: true, isCommand: true, replyText: buildWaRekapReply_('bulanan') };
-  }
-  if (upper === 'BANTUAN' || upper === 'HELP') {
-    return { success: true, isCommand: true, replyText: buildWaHelpReply_() };
-  }
-
-  var res = processAndSaveWaTransaction_({
-    textBody: text,
-    mediaBlob: null,
-    mediaMime: '',
-    sumberInput: 'WhatsApp Teks',
-    waMsgId: 'SIM-' + new Date().getTime(),
-    sender: 'SIMULASI-WEB'
-  });
-
-  return res;
-}
-
-/**
  * Fitur "+ Catat Cepat AI & Foto/PDF Nota" langsung dari Dashboard Web App (HP & Desktop).
- * Menggunakan mesin AI Gemini + arsip Google Drive + isolasi 3 saldo yang sama persis dengan WhatsApp.
+ * Menggunakan mesin AI Gemini + arsip Google Drive + isolasi saldo buku kas dinamis.
  */
 function apiQuickRecordAI(token, payload) {
   assertAuth_(token);
@@ -1760,13 +1245,13 @@ function apiQuickRecordAI(token, payload) {
     mediaBlob = Utilities.newBlob(bytes, fileMime, fileName);
   }
 
-  return processAndSaveWaTransaction_({
+  return processAndSaveAiTransaction_({
     textBody: textBody,
     mediaBlob: mediaBlob,
     mediaMime: mediaBlob ? fileMime : '',
-    sumberInput: mediaBlob ? 'Web AI Media' : 'Web AI Teks',
-    waMsgId: 'WEB-' + new Date().getTime(),
-    sender: 'WEB-ADMIN'
+    sumberInput: mediaBlob ? 'Catat Cepat AI (Media)' : 'Catat Cepat AI',
+    waMsgId: 'AI-' + new Date().getTime(),
+    sender: 'ADMIN'
   });
 }
 
@@ -2339,70 +1824,6 @@ function getActiveCategoriesList_() {
   return out;
 }
 
-function isDuplicateWaMessage_(waMsgId) {
-  var cacheKey = 'WA_MSG_' + waMsgId;
-  var cache = CacheService.getScriptCache();
-  if (cache.get(cacheKey)) {
-    return true;
-  }
-
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName(SHEET_NAMES.LOG_WEBHOOK);
-  if (sheet && sheet.getLastRow() > 1) {
-    var startRow = Math.max(2, sheet.getLastRow() - 150);
-    var count = sheet.getLastRow() - startRow + 1;
-    var vals = sheet.getRange(startRow, COL_LOG.ID_PESAN_WA + 1, count, 1).getDisplayValues();
-    for (var i = 0; i < vals.length; i++) {
-      if (String(vals[i][0] || '').trim() === waMsgId) {
-        cache.put(cacheKey, '1', 3600);
-        return true;
-      }
-    }
-  }
-
-  cache.put(cacheKey, '1', 3600);
-  return false;
-}
-
-function appendWebhookLog_(waMsgId, sender, status, note) {
-  try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = ss.getSheetByName(SHEET_NAMES.LOG_WEBHOOK);
-    if (!sheet) return;
-    sheet.appendRow([
-      formatWibDateTime_(new Date()),
-      String(waMsgId || ''),
-      String(sender || ''),
-      String(status || ''),
-      cleanText_(note || '', 250)
-    ]);
-    SpreadsheetApp.flush();
-  } catch (err) {
-    Logger.log('LogWebhook error: ' + err.message);
-  }
-}
-
-function readRecentWebhookLogs_(maxRows) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName(SHEET_NAMES.LOG_WEBHOOK);
-  if (!sheet || sheet.getLastRow() < 2) return [];
-
-  var lastRow = sheet.getLastRow();
-  var startRow = Math.max(2, lastRow - (maxRows || 12) + 1);
-  var rows = sheet.getRange(startRow, 1, lastRow - startRow + 1, 5).getDisplayValues();
-  var out = [];
-  for (var i = rows.length - 1; i >= 0; i--) {
-    out.push({
-      waktu: rows[i][COL_LOG.WAKTU],
-      idPesan: rows[i][COL_LOG.ID_PESAN_WA],
-      pengirim: rows[i][COL_LOG.PENGIRIM],
-      status: rows[i][COL_LOG.STATUS],
-      catatan: rows[i][COL_LOG.CATATAN]
-    });
-  }
-  return out;
-}
-
 // ============================================================================
 // 8. UTILITAS FORMATTER & SANITASI
 // ============================================================================
@@ -2417,15 +1838,6 @@ function sanitizeJenisKas_(val, activeBooks) {
   var found = findBookByName_(books, val);
   if (found) return found.nama;
   return books.length > 0 ? books[0].nama : 'Utama';
-}
-
-function normalizePhone_(phone) {
-  var digits = String(phone || '').replace(/[^0-9]/g, '');
-  if (!digits) return '';
-  if (digits.indexOf('0') === 0) {
-    return '62' + digits.substring(1);
-  }
-  return digits;
 }
 
 function parseNominal_(val) {

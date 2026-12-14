@@ -67,16 +67,6 @@ var SETUP_CONFIG = {
         'Nilai',
         'Keterangan'
       ]
-    },
-    {
-      name: 'LogWebhook',
-      headers: [
-        'Waktu',
-        'IdPesanWA',
-        'Pengirim',
-        'StatusProses',
-        'Catatan'
-      ]
     }
   ]
 };
@@ -212,7 +202,7 @@ function seedDefaultPengaturan_(sheet, driveFolderId) {
     ['SaldoAwalKantor', '0', 'Saldo awal buku kas Keuangan Kantor (Rp)'],
     ['SaldoAwalPribadi', '0', 'Saldo awal buku kas Keuangan Pribadi (Rp)'],
     ['SaldoAwalKegiatan', '0', 'Saldo awal buku kas Keuangan Kegiatan (Rp)'],
-    ['DefaultJenisKas', 'Pribadi', 'Jenis kas otomatis jika lupa disebutkan di WhatsApp (Kantor/Pribadi/Kegiatan)'],
+    ['DefaultJenisKas', 'Pribadi', 'Jenis kas otomatis jika lupa disebutkan pada Catat Cepat AI'],
     ['DriveFolderId', driveFolderId || '', 'ID Folder utama Google Drive penyimpan bukti transaksi']
   ];
 
@@ -329,12 +319,12 @@ function seedSampleTransaksiIfEmpty_(sheet) {
   var ts = Utilities.formatDate(now, SETUP_CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm:ss');
 
   var samples = [
-    ['SCF-' + ym + '-001', twoDaysAgo, ts, 'Kantor', '-', 'Pemasukan', 'Pendapatan Jasa / Proyek', 15000000, 'Pembayaran termin proyek klien (Data Contoh)', '', '', 'WhatsApp Teks', 'Kantor terima pembayaran proyek 15jt', 'SAMPLE-001', 'Aktif'],
-    ['SCF-' + ym + '-002', yesterday, ts, 'Kantor', '-', 'Pengeluaran', 'ATK & Perlengkapan', 425000, 'Pembelian kertas A4 dan tinta printer (Data Contoh)', '', '', 'WhatsApp Media', 'Kantor beli kertas A4 dan tinta 425rb', 'SAMPLE-002', 'Aktif'],
-    ['SCF-' + ym + '-003', twoDaysAgo, ts, 'Pribadi', '-', 'Pemasukan', 'Gaji / Penghasilan', 8500000, 'Gaji bulanan (Data Contoh)', '', '', 'WhatsApp Teks', 'Pribadi masuk gaji 8.5jt', 'SAMPLE-003', 'Aktif'],
-    ['SCF-' + ym + '-004', today, ts, 'Pribadi', '-', 'Pengeluaran', 'Makan & Minum', 85000, 'Makan siang dan kopi (Data Contoh)', '', '', 'WhatsApp Teks', 'Pribadi makan siang dan kopi 85rb', 'SAMPLE-004', 'Aktif'],
-    ['SCF-' + ym + '-005', yesterday, ts, 'Kegiatan', 'Gathering Akhir Tahun', 'Pemasukan', 'Sponsor & Donasi', 5000000, 'Dana sponsor acara gathering (Data Contoh)', '', '', 'WhatsApp Teks', 'Kegiatan Gathering Akhir Tahun terima sponsor 5jt', 'SAMPLE-005', 'Aktif'],
-    ['SCF-' + ym + '-006', today, ts, 'Kegiatan', 'Gathering Akhir Tahun', 'Pengeluaran', 'Konsumsi Acara', 1350000, 'DP katering snack dan makan siang (Data Contoh)', '', '', 'WhatsApp Media', 'Kegiatan Gathering Akhir Tahun DP katering 1.35jt', 'SAMPLE-006', 'Aktif']
+    ['SCF-' + ym + '-001', twoDaysAgo, ts, 'Kantor', '-', 'Pemasukan', 'Pendapatan Jasa / Proyek', 15000000, 'Pembayaran termin proyek klien (Data Contoh)', '', '', 'Catat Cepat AI', 'Kantor terima pembayaran proyek 15jt', 'SAMPLE-001', 'Aktif'],
+    ['SCF-' + ym + '-002', yesterday, ts, 'Kantor', '-', 'Pengeluaran', 'ATK & Perlengkapan', 425000, 'Pembelian kertas A4 dan tinta printer (Data Contoh)', '', '', 'Catat Cepat AI', 'Kantor beli kertas A4 dan tinta 425rb', 'SAMPLE-002', 'Aktif'],
+    ['SCF-' + ym + '-003', twoDaysAgo, ts, 'Pribadi', '-', 'Pemasukan', 'Gaji / Penghasilan', 8500000, 'Gaji bulanan (Data Contoh)', '', '', 'Catat Cepat AI', 'Pribadi masuk gaji 8.5jt', 'SAMPLE-003', 'Aktif'],
+    ['SCF-' + ym + '-004', today, ts, 'Pribadi', '-', 'Pengeluaran', 'Makan & Minum', 85000, 'Makan siang dan kopi (Data Contoh)', '', '', 'Catat Cepat AI', 'Pribadi makan siang dan kopi 85rb', 'SAMPLE-004', 'Aktif'],
+    ['SCF-' + ym + '-005', yesterday, ts, 'Kegiatan', 'Gathering Akhir Tahun', 'Pemasukan', 'Sponsor & Donasi', 5000000, 'Dana sponsor acara gathering (Data Contoh)', '', '', 'Catat Cepat AI', 'Kegiatan Gathering Akhir Tahun terima sponsor 5jt', 'SAMPLE-005', 'Aktif'],
+    ['SCF-' + ym + '-006', today, ts, 'Kegiatan', 'Gathering Akhir Tahun', 'Pengeluaran', 'Konsumsi Acara', 1350000, 'DP katering snack dan makan siang (Data Contoh)', '', '', 'Catat Cepat AI', 'Kegiatan Gathering Akhir Tahun DP katering 1.35jt', 'SAMPLE-006', 'Aktif']
   ];
 
   sheet.getRange(2, 1, samples.length, 15).setValues(samples);
@@ -359,10 +349,6 @@ function cekStatusKonfigurasi() {
   var props = PropertiesService.getScriptProperties().getProperties();
   var keys = [
     'ADMIN_PIN',
-    'ADMIN_WA_NUMBER',
-    'WA_ACCESS_TOKEN',
-    'WA_PHONE_NUMBER_ID',
-    'WA_VERIFY_TOKEN',
     'GEMINI_API_KEY',
     'GEMINI_MODEL'
   ];

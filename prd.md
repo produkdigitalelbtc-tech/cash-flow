@@ -180,16 +180,15 @@ Mengadopsi identitas visual dari **contoh gambar referensi pengguna** dengan sta
 # ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
 
 ## Status Arsitektur & Lingkungan Aktif
-- **Fase:** Implementasi v2.0 Selesai — Manajemen Jenis Buku Kas Dinamis (Tambah, Edit Cascade, Hapus Aman) + Hybrid Vercel/GAS + GitHub Live.
+- **Fase:** Implementasi v2.1 Selesai — Fokus Penuh **Catat Cepat AI** (Tanpa Integrasi WhatsApp) + Manajemen Buku Kas Dinamis + Hybrid Vercel/GAS Live.
 - **Pola File:** Monolith Ringkas Google Apps Script ([setup.gs](file:///d:/WEB%20APP/CASH%20FLOW/setup.gs), [code.gs](file:///d:/WEB%20APP/CASH%20FLOW/code.gs), [index.html](file:///d:/WEB%20APP/CASH%20FLOW/index.html)) + [vercel.json](file:///d:/WEB%20APP/CASH%20FLOW/vercel.json) + [.gitignore](file:///d:/WEB%20APP/CASH%20FLOW/.gitignore) + [PANDUAN_PEMASANGAN.md](file:///d:/WEB%20APP/CASH%20FLOW/PANDUAN_PEMASANGAN.md).
-- **Integrasi Aktif:** Google Sheets (5 tab termasuk `MasterKas` dinamis), Google Drive (privat per folder kas/bulan), **Hybrid Web API Router** (CORS-free `POST text/plain` untuk Vercel + native `google.script.run` untuk GAS), **Dual Webhook WhatsApp** (Fonnte Gateway tanpa Meta/Facebook via `FONNTE_TOKEN` + Meta WhatsApp Business Cloud API v21.0), **Catat Cepat AI Web App** (teks + kamera HP `capture="environment"` + kompresi gambar otomatis + PDF), Google Gemini API (`gemini-2.5-flash` multimodal dinamis + fallback parser lokal), Chart.js, jsPDF + AutoTable, SheetJS (XLSX).
+- **Integrasi Aktif:** Google Sheets (4 tab aktif: `Transaksi`, `MasterKas`, `MasterKategori`, `Pengaturan`), Google Drive (privat per folder kas/bulan), **Hybrid Web API Router** (CORS-free `POST text/plain` untuk Vercel + native `google.script.run` untuk GAS), **Catat Cepat AI Web App** (teks + kamera HP `capture="environment"` + kompresi gambar otomatis + PDF), Google Gemini API (`gemini-2.5-flash` multimodal dinamis + fallback parser lokal), Chart.js, jsPDF + AutoTable, SheetJS (XLSX).
 
 ## Skema Kolom Database Terkini
-- **Sheet `Transaksi`:** `COL_TRX = { ID: 0, TANGGAL: 1, WAKTU: 2, JENIS_KAS: 3, NAMA_KEGIATAN: 4, TIPE: 5, KATEGORI: 6, NOMINAL: 7, KETERANGAN: 8, LINK_BUKTI: 9, ID_FILE_DRIVE: 10, SUMBER: 11, PESAN_ASLI: 12, ID_PESAN_WA: 13, STATUS: 14 }`
+- **Sheet `Transaksi`:** `COL_TRX = { ID: 0, TANGGAL: 1, WAKTU: 2, JENIS_KAS: 3, NAMA_KEGIATAN: 4, TIPE: 5, KATEGORI: 6, NOMINAL: 7, KETERANGAN: 8, LINK_BUKTI: 9, ID_FILE_DRIVE: 10, SUMBER: 11, PESAN_ASLI: 12, ID_PESAN_WA: 13, STATUS: 14 }` *(15 kolom tetap dipertahankan non-destruktif agar data eksisting aman)*
 - **Sheet `MasterKas`:** `COL_KAS = { ID: 0, NAMA: 1, LABEL: 2, SALDO_AWAL: 3, WARNA: 4, SUB_ACARA: 5, STATUS: 6 }`
 - **Sheet `MasterKategori`:** `COL_KAT = { ID: 0, JENIS_KAS: 1, TIPE: 2, NAMA: 3, STATUS: 4 }`
 - **Sheet `Pengaturan`:** `COL_CFG = { KUNCI: 0, NILAI: 1, KETERANGAN: 2 }`
-- **Sheet `LogWebhook`:** `COL_LOG = { WAKTU: 0, ID_PESAN_WA: 1, PENGIRIM: 2, STATUS: 3, CATATAN: 4 }`
 
 ## Logika Bisnis & Formula Hitung Berlaku
 - **Saldo Buku Kas Dinamis ($k \in \text{MasterKas Aktif}$):**
@@ -204,5 +203,6 @@ Mengadopsi identitas visual dari **contoh gambar referensi pengguna** dengan sta
 - **v1.1 (Fonnte Tanpa Meta & Catat Cepat AI Web):** Menambahkan dukungan webhook **Fonnte** (WhatsApp tanpa akun Facebook/Meta, auto-detect di `doPost`, whitelist `ADMIN_WA_NUMBER`, balasan otomatis `FONNTE_TOKEN`) berdampingan dengan Meta, serta tombol & modal **"+ Catat Cepat AI & Foto/PDF Nota"** di Web App (Desktop Topbar, Mobile Header, dan Mobile FAB) lengkap dengan kamera native HP (`capture="environment"`) dan auto-kompresi gambar di browser.
 - **v1.2 (Arsitektur Hybrid Vercel + GitHub):** Menambahkan **JSON API Router bebas-CORS** (`handleWebApiRequest_`) di `code.gs` dan **Dual-Mode Connector** (`getBackendRunner()` memakai `fetch` saat di Vercel dan `google.script.run` saat di GAS) di `index.html`, konfigurasi URL `/exec` di layar Login Vercel, serta `vercel.json` dan `.gitignore`.
 - **v1.3 (Perapian Layar Login Vercel):** Menghapus kotak input URL `/exec`, badge status URL, dan teks hint PIN bawaan `123456` dari layar Login agar tampilan polos rapi (hanya PIN Admin) sementara koneksi `DEFAULT_GAS_API_URL` berjalan otomatis di belakang layar.
-- **v2.0 (Manajemen Buku Kas Dinamis):** Menambahkan tab **`MasterKas`** (*auto-migration* dari 3 kas awal), API CRUD (`apiGetBooks`, `apiAddBook`, `apiUpdateBook` dengan *cascade sync* rename ke `Transaksi`/`MasterKategori`, `apiDeleteBook` dengan proteksi saldo anti-bocor), Sidebar/Mobile Drawer dinamis + tombol `+ Kelola` & Modal Kelola Jenis Buku Kas, serta dinamisasi penuh untuk AI Gemini, WhatsApp `SALDO`/`REKAP`, Dashboard, Riwayat, Koreksi, dan Ekspor PDF/Excel.
+- **v2.0 (Manajemen Buku Kas Dinamis):** Menambahkan tab **`MasterKas`** (*auto-migration* dari 3 kas awal), API CRUD (`apiGetBooks`, `apiAddBook`, `apiUpdateBook` dengan *cascade sync* rename ke `Transaksi`/`MasterKategori`, `apiDeleteBook` dengan proteksi saldo anti-bocor), Sidebar/Mobile Drawer dinamis + tombol `+ Kelola` & Modal Kelola Jenis Buku Kas, serta dinamisasi penuh untuk AI Gemini, Dashboard, Riwayat, Koreksi, dan Ekspor PDF/Excel.
+- **v2.1 (Fokus Penuh Catat Cepat AI — Tanpa WhatsApp):** Menghapus seluruh logika & antarmuka WhatsApp/Meta/Fonnte (webhook, simulator WA, token WA, dan log webhook) sehingga sistem super ringan (cukup 2 Script Properties: `ADMIN_PIN` & `GEMINI_API_KEY`) dengan fokus utama pada **Catat Cepat AI + Kamera/PDF Nota** di HP & Laptop.
 
