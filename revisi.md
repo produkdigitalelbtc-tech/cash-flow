@@ -1,3 +1,3 @@
-# Rencana Revisi: SMART CASH FLOW
+# Rencana Revisi: FM CASH FLOW
 
-Belum ada rencana revisi tertunda. Revisi terakhir (**v2.5 — Fitur Ubah PIN Admin Langsung dari Web App**) telah selesai diterapkan dan disinkronkan ke `prd.md` (Zona Bawah).
+Belum ada rencana revisi tertunda. Revisi terakhir (**v2.6 — Pemasangan Logo Resmi & Branding FM CASH FLOW**) telah selesai diterapkan dan disinkronkan ke `prd.md` (Zona Bawah).

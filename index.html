@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>SMART CASH FLOW — Sistem Keuangan Otomatis</title>
+  <title>FM CASH FLOW — Manajemen Arus Kas</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -80,17 +82,19 @@
       text-align: center;
     }
 
-    .login-logo {
-      width: 58px;
-      height: 58px;
-      border-radius: 16px;
-      margin: 0 auto 16px;
-      background: linear-gradient(135deg, #133F5D, #2E8BC7);
+    .login-logo-wrap {
+      margin: 0 auto 14px;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #FFFFFF;
-      box-shadow: 0 10px 22px rgba(20, 74, 112, 0.25);
+    }
+
+    .login-logo-img {
+      width: 100%;
+      max-width: 248px;
+      height: auto;
+      display: block;
+      object-fit: contain;
     }
 
     .login-card h1 {
@@ -261,36 +265,63 @@
 
     .sidebar-brand {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 11px;
-      padding: 22px 20px 18px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+      gap: 6px;
+      padding: 16px 14px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     }
 
-    .brand-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      background: linear-gradient(135deg, #95CC52, #3A96D4);
+    .sidebar-logo-card {
+      width: 100%;
+      background: #FFFFFF;
+      border-radius: 14px;
+      padding: 8px 10px;
+      box-shadow: 0 8px 20px rgba(7, 27, 43, 0.24);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #FFFFFF;
+    }
+
+    .sidebar-logo-img {
+      width: 100%;
+      max-width: 196px;
+      height: auto;
+      display: block;
+      object-fit: contain;
+    }
+
+    .mobile-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .mobile-logo-badge {
+      background: #FFFFFF;
+      border-radius: 10px;
+      padding: 4px 6px;
+      box-shadow: 0 4px 12px rgba(7, 27, 43, 0.2);
       flex-shrink: 0;
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .brand-title {
-      font-size: 15px;
-      font-weight: 800;
-      letter-spacing: 0.02em;
-      line-height: 1.15;
+    .mobile-logo-img {
+      height: 30px;
+      width: auto;
+      display: block;
+      object-fit: contain;
     }
 
-    .brand-sub {
-      font-size: 11px;
-      color: rgba(255, 255, 255, 0.72);
-      font-weight: 500;
+    .report-logo-img {
+      height: 52px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+      flex-shrink: 0;
     }
 
     .sidebar-nav {
@@ -1621,13 +1652,10 @@
   <!-- Login Gate (1 Admin PIN) -->
   <div id="loginOverlay" class="login-overlay">
     <div class="login-card">
-      <div class="login-logo">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-        </svg>
+      <div class="login-logo-wrap">
+        <img id="loginLogoImg" class="login-logo-img" src="logo-fm.jpg" alt="FM CASH FLOW — Manajemen Arus Kas" onerror="this.onerror=null; this.src='https://cash-flow-three-gold.vercel.app/logo-fm.jpg';">
       </div>
-      <h1>SMART CASH FLOW</h1>
-      <p>Sistem Pencatatan Keuangan Otomatis Berbasis AI &amp; Google Sheets. Masukkan PIN Admin untuk masuk.</p>
+      <p style="margin-top:0;">Sistem Manajemen Arus Kas Otomatis Berbasis AI &amp; Google Sheets. Masukkan PIN Admin untuk masuk.</p>
       <form id="loginForm" onsubmit="event.preventDefault(); handleLoginSubmit();">
         <div class="pin-input-wrap">
           <input id="pinInput" type="password" class="pin-input" placeholder="Masukkan PIN Admin" autocomplete="current-password" required>
@@ -1638,7 +1666,7 @@
       </form>
       <div id="loginError" style="color:#DC2626; font-size:12.5px; font-weight:600; margin-top:10px;" class="hidden"></div>
       <div class="login-hint">
-        Akses khusus <strong>1 Admin</strong> &bull; SMART CASH FLOW
+        Akses khusus <strong>1 Admin</strong> &bull; FM CASH FLOW
       </div>
     </div>
   </div>
@@ -1649,14 +1677,8 @@
     <!-- Desktop Sidebar -->
     <aside class="sidebar">
       <div class="sidebar-brand">
-        <div class="brand-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-          </svg>
-        </div>
-        <div>
-          <div class="brand-title">SMART CASH FLOW</div>
-          <div class="brand-sub">Smart AI Finance</div>
+        <div class="sidebar-logo-card">
+          <img class="sidebar-logo-img" src="logo-fm.jpg" alt="FM CASH FLOW" onerror="this.onerror=null; this.src='https://cash-flow-three-gold.vercel.app/logo-fm.jpg';">
         </div>
       </div>
 
@@ -1730,9 +1752,14 @@
       <!-- Mobile Header (Mirrors Mobile Screenshot Style) -->
       <div class="mobile-header">
         <div class="mobile-header-top">
-          <div>
-            <div class="mobile-greet-sub">SMART CASH FLOW</div>
-            <div class="mobile-greet-title" id="mobileHeaderTitle">Halo, Admin Keuangan</div>
+          <div class="mobile-brand-row">
+            <div class="mobile-logo-badge">
+              <img class="mobile-logo-img" src="logo-fm.jpg" alt="FM CASH FLOW" onerror="this.onerror=null; this.src='https://cash-flow-three-gold.vercel.app/logo-fm.jpg';">
+            </div>
+            <div style="min-width:0;">
+              <div class="mobile-greet-sub">FM CASH FLOW</div>
+              <div class="mobile-greet-title" id="mobileHeaderTitle">Halo, Admin Keuangan</div>
+            </div>
           </div>
           <div style="display:flex; gap:6px;">
             <button id="btnMobileQuickAi" class="hero-pill-btn" style="padding:6px 11px; font-size:11.5px; background:rgba(149,204,82,0.34);">
@@ -2310,6 +2337,7 @@
       }
 
       syncLoginGasUrlUi();
+      preloadLogoForPdf();
 
       if (!restoreSessionIfAvailable()) {
         var pinEl = document.getElementById('pinInput');
@@ -2543,7 +2571,7 @@
           document.getElementById('defaultPinBanner').classList.toggle('hidden', !APP.isDefaultPin);
           document.getElementById('loginOverlay').classList.add('hidden');
           document.getElementById('appShell').classList.remove('hidden');
-          showToast('Selamat datang di SMART CASH FLOW', 'success');
+          showToast('Selamat datang di FM CASH FLOW', 'success');
           navigateTo('dashboard');
         })
         .withFailureHandler(function (err) {
@@ -3569,10 +3597,13 @@
       var html = '';
       // Header Cetak Laporan
       html += '<div class="card" style="margin-bottom:16px;">';
-      html += '  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:14px;">';
-      html += '    <div>';
-      html += '      <div style="font-size:18px; font-weight:800; color:var(--navy-800);">LAPORAN KEUANGAN — ' + escHtml(rep.meta.appName) + '</div>';
-      html += '      <div style="font-size:12.5px; color:var(--text-500); margin-top:2px;">Periode: <strong>' + escHtml(rep.meta.periodeLabel) + '</strong> | Cakupan: <strong>' + escHtml(rep.meta.filterKas) + '</strong></div>';
+      html += '  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:14px;">';
+      html += '    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">';
+      html += '      <img class="report-logo-img" src="logo-fm.jpg" alt="FM CASH FLOW" onerror="this.onerror=null; this.src=\'https://cash-flow-three-gold.vercel.app/logo-fm.jpg\';">';
+      html += '      <div>';
+      html += '        <div style="font-size:18px; font-weight:800; color:var(--navy-800);">LAPORAN KEUANGAN — FM CASH FLOW</div>';
+      html += '        <div style="font-size:12.5px; color:var(--text-500); margin-top:2px;">Periode: <strong>' + escHtml(rep.meta.periodeLabel) + '</strong> | Cakupan: <strong>' + escHtml(rep.meta.filterKas) + '</strong></div>';
+      html += '      </div>';
       html += '    </div>';
       html += '    <div style="text-align:right; font-size:12px; color:var(--text-500);"><div>' + escHtml(rep.meta.ownerName) + '</div><div>Dicetak: ' + escHtml(rep.meta.generatedAt) + '</div></div>';
       html += '  </div>';
@@ -3712,6 +3743,26 @@
       loadLaporanView(false, null, Boolean(usePartial));
     }
 
+    function preloadLogoForPdf() {
+      try {
+        var img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function () {
+          try {
+            var c = document.createElement('canvas');
+            c.width = img.naturalWidth || 450;
+            c.height = img.naturalHeight || 300;
+            var ctx = c.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            APP.logoDataUrl = c.toDataURL('image/jpeg', 0.9);
+          } catch (e) {}
+        };
+        img.src = hasGasRuntime() ? 'https://cash-flow-three-gold.vercel.app/logo-fm.jpg' : 'logo-fm.jpg';
+      } catch (e) {}
+    }
+
     // Export PDF Resmi (jsPDF + AutoTable)
     function exportReportPDF() {
       var rep = APP.lastReportData;
@@ -3723,19 +3774,28 @@
 
       var doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-      // Header Navy Banner
+      // Header Navy Banner + Logo Resmi FM CASH FLOW
       doc.setFillColor(19, 63, 93);
-      doc.rect(0, 0, 210, 28, 'F');
+      doc.rect(0, 0, 210, 30, 'F');
+      var textStartX = 14;
+      if (APP.logoDataUrl) {
+        try {
+          doc.setFillColor(255, 255, 255);
+          doc.roundedRect(12, 4.5, 30, 21, 2.5, 2.5, 'F');
+          doc.addImage(APP.logoDataUrl, 'JPEG', 13.5, 5.5, 27, 19);
+          textStartX = 47;
+        } catch (e) {}
+      }
       doc.setTextColor(255, 255, 255);
-      doc.setFontSize(15);
+      doc.setFontSize(14.5);
       doc.setFont(undefined, 'bold');
-      doc.text('LAPORAN KEUANGAN — ' + rep.meta.appName, 14, 12);
+      doc.text('LAPORAN KEUANGAN — FM CASH FLOW', textStartX, 12.5);
       doc.setFontSize(9.5);
       doc.setFont(undefined, 'normal');
-      doc.text('Periode: ' + rep.meta.periodeLabel + '  |  Cakupan: ' + rep.meta.filterKas, 14, 19);
-      doc.text(rep.meta.ownerName + '  •  Dicetak: ' + rep.meta.generatedAt, 14, 24);
+      doc.text('Periode: ' + rep.meta.periodeLabel + '  |  Cakupan: ' + rep.meta.filterKas, textStartX, 19.5);
+      doc.text(rep.meta.ownerName + '  •  Dicetak: ' + rep.meta.generatedAt, textStartX, 25);
 
-      var yPos = 35;
+      var yPos = 37;
       doc.setTextColor(19, 42, 62);
       doc.setFontSize(11);
       doc.setFont(undefined, 'bold');
@@ -3826,7 +3886,7 @@
         columnStyles: { 6: { halign: 'right', fontStyle: 'bold' } }
       });
 
-      var fileName = 'Laporan_SMART_CASH_FLOW_' + getTodayDateStr() + '.pdf';
+      var fileName = 'Laporan_FM_CASH_FLOW_' + getTodayDateStr() + '.pdf';
       doc.save(fileName);
       showToast('Laporan PDF berhasil diunduh.', 'success');
     }
@@ -3844,7 +3904,7 @@
 
       // Sheet 1: Rekap Gabungan
       var s1 = [
-        ['LAPORAN KEUANGAN - ' + rep.meta.appName],
+        ['LAPORAN KEUANGAN - FM CASH FLOW'],
         ['Periode', rep.meta.periodeLabel],
         ['Pemilik', rep.meta.ownerName],
         ['Dicetak', rep.meta.generatedAt],
@@ -3884,7 +3944,7 @@
       }
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s4), 'Detail Transaksi');
 
-      var fileName = 'Laporan_SMART_CASH_FLOW_' + getTodayDateStr() + '.xlsx';
+      var fileName = 'Laporan_FM_CASH_FLOW_' + getTodayDateStr() + '.xlsx';
       XLSX.writeFile(wb, fileName);
       showToast('Laporan Excel (.xlsx) berhasil diunduh.', 'success');
     }
