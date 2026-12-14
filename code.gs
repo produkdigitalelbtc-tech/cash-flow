@@ -122,6 +122,8 @@ function handleWebApiRequest_(body) {
     else if (action === 'apiAddCategory') data = apiAddCategory(args[0], args[1]);
     else if (action === 'apiToggleCategory') data = apiToggleCategory(args[0], args[1]);
     else if (action === 'apiQuickRecordAI') data = apiQuickRecordAI(args[0], args[1]);
+    else if (action === 'apiParseQuickAI') data = apiParseQuickAI(args[0], args[1]);
+    else if (action === 'apiSaveConfirmedTransaction') data = apiSaveConfirmedTransaction(args[0], args[1]);
     else if (action === 'apiGetBooks') data = apiGetBooks(args[0]);
     else if (action === 'apiAddBook') data = apiAddBook(args[0], args[1]);
     else if (action === 'apiUpdateBook') data = apiUpdateBook(args[0], args[1]);
@@ -1253,6 +1255,193 @@ function apiQuickRecordAI(token, payload) {
     waMsgId: 'AI-' + new Date().getTime(),
     sender: 'ADMIN'
   });
+}
+
+/**
+ * TAHAP 1 (Baca Saja, Belum Simpan): Membaca teks & foto/PDF nota via Google Gemini API
+ * dan mengembalikan field terstruktur agar Admin bisa memeriksa/mengedit sebelum klik Simpan.
+ */
+function apiParseQuickAI(token, payload) {
+  assertAuth_(token);
+  payload = payload || {};
+
+  var textBody = String(payload.textBody || '').trim();
+  var fileBase64 = String(payload.fileBase64 || '').trim();
+  var fileMime = String(payload.fileMime || 'image/jpeg').trim();
+  var fileName = String(payload.fileName || 'bukti_nota.jpg').trim();
+
+  if (!textBody && !fileBase64) {
+    throw new Error('Ketik transaksi atau lampirkan foto/PDF nota terlebih dahulu.');
+  }
+
+  var mediaBlob = null;
+  if (fileBase64) {
+    var cleanB64 = fileBase64;
+    var commaIdx = cleanB64.indexOf(',');
+    if (commaIdx >= 0) cleanB64 = cleanB64.substring(commaIdx + 1);
+    var bytes = Utilities.base64Decode(cleanB64);
+    if (bytes.length > 6 * 1024 * 1024) {
+      throw new Error('Ukuran file bukti terlalu besar (maksimal 5 MB).');
+    }
+    mediaBlob = Utilities.newBlob(bytes, fileMime, fileName);
+  }
+
+  var settings = readSettingsMap_();
+  var activeBooks = getActiveBooks_();
+  var defaultKas = sanitizeJenisKas_(settings.DefaultJenisKas || '', activeBooks);
+  var activeCategories = getActiveCategoriesList_();
+
+  var usedGemini = false;
+  var parsed = parseTransactionWithGemini_(textBody, mediaBlob, mediaBlob ? fileMime : '', activeCategories, defaultKas, activeBooks);
+  if (parsed && (parsed.nominal > 0 || parsed.keterangan)) {
+    usedGemini = true;
+  }
+
+  if (!parsed || !parsed.nominal || parsed.nominal <= 0) {
+    if (textBody) {
+      var fb = fallbackParseText_(textBody, defaultKas, activeBooks);
+      if (!parsed) {
+        parsed = fb;
+      } else {
+        if (!parsed.nominal || parsed.nominal <= 0) parsed.nominal = fb.nominal;
+        if (!parsed.jenisKas) parsed.jenisKas = fb.jenisKas;
+        if (!parsed.tipe) parsed.tipe = fb.tipe;
+        if (!parsed.keterangan) parsed.keterangan = fb.keterangan;
+      }
+    }
+  }
+
+  var jenisKas = sanitizeJenisKas_((parsed && parsed.jenisKas) || defaultKas, activeBooks);
+  var bookObj = findBookByName_(activeBooks, jenisKas);
+  var usesSub = bookObj ? bookObj.pakaiSubAcara : false;
+  var tipe = (parsed && parsed.tipe === 'Pemasukan') ? 'Pemasukan' : 'Pengeluaran';
+  var nominal = parsed ? Math.abs(Math.round(Number(parsed.nominal) || 0)) : 0;
+  var tanggal = (parsed && isValidDateStr_(parsed.tanggal)) ? parsed.tanggal : formatWibDate_(new Date());
+  var kategori = cleanText_((parsed && parsed.kategori) || (tipe === 'Pemasukan' ? 'Pemasukan Lainnya' : 'Pengeluaran Lainnya'), 60);
+  var keterangan = cleanText_((parsed && parsed.keterangan) || textBody || '', 220);
+  var namaKegiatan = usesSub ? cleanText_((parsed && parsed.namaKegiatan && parsed.namaKegiatan !== '-') ? parsed.namaKegiatan : 'Kegiatan Umum', 80) : '-';
+
+  return {
+    success: true,
+    usedGemini: usedGemini,
+    warning: nominal <= 0 ? 'Nominal belum terbaca otomatis. Silakan isi angka nominal secara manual lalu klik Simpan.' : '',
+    parsed: {
+      jenisKas: jenisKas,
+      namaKegiatan: namaKegiatan,
+      tipe: tipe,
+      kategori: kategori,
+      nominal: nominal,
+      tanggal: tanggal,
+      keterangan: keterangan
+    }
+  };
+}
+
+/**
+ * TAHAP 2 (Simpan Setelah Dicek Admin): Menyimpan transaksi yang sudah dikonfirmasi
+ * beserta unggah bukti Foto/PDF ke Google Drive dengan LockService + MAX+1 + flush().
+ */
+function apiSaveConfirmedTransaction(token, payload) {
+  assertAuth_(token);
+  if (!payload) throw new Error('Data transaksi kosong.');
+
+  var nominal = parseNominal_(payload.nominal);
+  if (nominal <= 0) {
+    throw new Error('Nominal wajib diisi lebih besar dari Rp 0.');
+  }
+
+  var settings = readSettingsMap_();
+  var activeBooks = getActiveBooks_();
+  var jenisKas = sanitizeJenisKas_(payload.jenisKas || settings.DefaultJenisKas || '', activeBooks);
+  var bookObj = findBookByName_(activeBooks, jenisKas);
+  var usesSub = bookObj ? bookObj.pakaiSubAcara : false;
+  var namaKegiatan = usesSub ? cleanText_(payload.namaKegiatan || 'Kegiatan Umum', 80) : '-';
+  var tipe = payload.tipe === 'Pemasukan' ? 'Pemasukan' : 'Pengeluaran';
+  var kategori = cleanText_(payload.kategori || (tipe === 'Pemasukan' ? 'Pemasukan Lainnya' : 'Pengeluaran Lainnya'), 60);
+  var tanggal = isValidDateStr_(payload.tanggal) ? payload.tanggal : formatWibDate_(new Date());
+  var keterangan = cleanText_(payload.keterangan || payload.pesanAsli || 'Catat Cepat AI', 240);
+  var pesanAsli = cleanText_(payload.pesanAsli || keterangan, 300);
+
+  var mediaBlob = null;
+  var fileBase64 = String(payload.fileBase64 || '').trim();
+  if (fileBase64) {
+    var cleanB64 = fileBase64;
+    var commaIdx = cleanB64.indexOf(',');
+    if (commaIdx >= 0) cleanB64 = cleanB64.substring(commaIdx + 1);
+    var bytes = Utilities.base64Decode(cleanB64);
+    if (bytes.length > 6 * 1024 * 1024) {
+      throw new Error('Ukuran file bukti terlalu besar (maksimal 5 MB).');
+    }
+    var fileMime = String(payload.fileMime || 'image/jpeg').trim();
+    var fileName = String(payload.fileName || 'bukti_nota.jpg').trim();
+    mediaBlob = Utilities.newBlob(bytes, fileMime, fileName);
+  }
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(SHEET_NAMES.TRANSAKSI);
+    if (!sheet) {
+      throw new Error('Sheet Transaksi belum dibuat. Jalankan setupDatabase() terlebih dahulu.');
+    }
+
+    var trxId = generateNextTrxId_(sheet, tanggal);
+    var waktuCatat = formatWibDateTime_(new Date());
+
+    var linkBukti = '';
+    var idFileDrive = '';
+    if (mediaBlob) {
+      var savedFile = saveProofToDrive_(mediaBlob, jenisKas, tanggal, trxId, settings.DriveFolderId);
+      linkBukti = savedFile.url;
+      idFileDrive = savedFile.id;
+    }
+
+    var rowData = [
+      trxId,
+      tanggal,
+      waktuCatat,
+      jenisKas,
+      namaKegiatan,
+      tipe,
+      kategori,
+      nominal,
+      keterangan,
+      linkBukti,
+      idFileDrive,
+      mediaBlob ? 'Catat Cepat AI (Media)' : 'Catat Cepat AI',
+      pesanAsli,
+      'AI-' + new Date().getTime(),
+      'Aktif'
+    ];
+
+    var targetRow = sheet.getLastRow() + 1;
+    sheet.getRange(targetRow, COL_TRX.TANGGAL + 1, 1, 2).setNumberFormat('@');
+    sheet.getRange(targetRow, 1, 1, rowData.length).setValues([rowData]);
+    sheet.getRange(targetRow, COL_TRX.NOMINAL + 1).setNumberFormat('#,##0');
+    SpreadsheetApp.flush();
+
+    var balances = computeAllBalances_();
+    return {
+      success: true,
+      trx: {
+        id: trxId,
+        tanggal: tanggal,
+        waktuCatat: waktuCatat,
+        jenisKas: jenisKas,
+        namaKegiatan: namaKegiatan,
+        tipe: tipe,
+        kategori: kategori,
+        nominal: nominal,
+        keterangan: keterangan,
+        linkBukti: linkBukti,
+        idFileDrive: idFileDrive
+      },
+      balances: balances
+    };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // ============================================================================

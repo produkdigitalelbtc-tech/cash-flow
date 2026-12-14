@@ -1752,17 +1752,17 @@
     </div>
   </div>
 
-  <!-- Modal Catat Cepat AI + Jepret Kamera / Upload PDF Nota -->
+  <!-- Modal Catat Cepat AI + Jepret Kamera / Upload PDF Nota (2-Tahap: Baca Otomatis -> Cek -> Simpan) -->
   <div id="quickAiModal" class="modal-backdrop hidden no-print">
-    <div class="modal-dialog" style="max-width:530px;">
+    <div class="modal-dialog" style="max-width:580px;">
       <div class="modal-head">
         <h3>Catat Cepat AI &amp; Foto/PDF Nota</h3>
         <button class="modal-close" id="btnCloseQuickAi">&times;</button>
       </div>
-      <form id="quickAiForm" onsubmit="event.preventDefault(); handleSubmitQuickAi();">
+      <form id="quickAiForm" onsubmit="event.preventDefault(); handleSaveConfirmedQuickAi();">
         <div class="field-group">
-          <label class="field-label">Ketik Transaksi Secara Santai (atau cukup lampirkan foto/PDF nota)</label>
-          <textarea id="qaText" class="textarea" rows="3" placeholder="Contoh: Kantor beli tinta printer 185rb&#10;Atau: Kegiatan HUT RI terima sponsor 2jt&#10;Atau: Pribadi makan siang 45000"></textarea>
+          <label class="field-label">1. Ketik Transaksi Santai atau Lampirkan Foto/PDF Nota</label>
+          <textarea id="qaText" class="textarea" rows="2" oninput="handleQuickAiLiveInput()" placeholder="Contoh: Kantor beli tinta printer 185rb / HIBAH terima dana 2jt"></textarea>
         </div>
 
         <div id="qaActiveBooksHint" style="font-size:11.5px; color:var(--text-500); margin-top:6px;"></div>
@@ -1770,23 +1770,72 @@
         <input type="file" id="qaCameraInput" accept="image/*" capture="environment" class="hidden">
         <input type="file" id="qaFileInput" accept="image/*,application/pdf" class="hidden">
 
-        <div class="qa-upload-row">
-          <button type="button" class="btn btn-outline" id="btnQaCamera">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-            Jepret Kamera HP
+        <div class="qa-upload-row" style="grid-template-columns:1fr 1fr 1fr;">
+          <button type="button" class="btn btn-outline btn-sm" id="btnQaCamera">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            Kamera HP
           </button>
-          <button type="button" class="btn btn-outline" id="btnQaFile">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-            Pilih Foto / PDF
+          <button type="button" class="btn btn-outline btn-sm" id="btnQaFile">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            Foto / PDF
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnParseWithAi" onclick="handleParseWithAi()">
+            Baca AI Gemini
           </button>
         </div>
 
         <div id="qaFilePreview" class="qa-preview-box hidden"></div>
+
+        <!-- Tahap 2: Hasil Baca Otomatis (Bisa Dicek & Dikoreksi Sebelum Klik Simpan) -->
+        <div id="qaParsedBox" style="margin-top:14px; background:#F6FAFE; border:1.5px solid #CBE0F2; border-radius:14px; padding:14px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:7px;">
+              <strong style="font-size:13px; color:var(--navy-800);">2. Hasil Baca Otomatis</strong>
+              <span id="qaParseBadge" class="badge badge-navy">Menunggu Input</span>
+            </div>
+            <div id="qaNominalPreview" class="num" style="font-size:14px; font-weight:800; color:var(--navy-800);">Rp 0</div>
+          </div>
+
+          <div class="modal-form-grid">
+            <div class="field-group">
+              <label class="field-label">Jenis Buku Kas</label>
+              <select id="qaParsedKas" class="select" onchange="toggleQaKegiatanField()"></select>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Tipe Arus Kas</label>
+              <select id="qaParsedTipe" class="select" onchange="updateQaNominalPreview()">
+                <option value="Pengeluaran">Pengeluaran</option>
+                <option value="Pemasukan">Pemasukan</option>
+              </select>
+            </div>
+            <div class="field-group hidden" id="qaParsedKegiatanWrap" style="grid-column:span 2;">
+              <label class="field-label">Nama Acara / Proyek</label>
+              <input id="qaParsedKegiatan" class="input" type="text" placeholder="Contoh: Gathering Akhir Tahun">
+            </div>
+            <div class="field-group">
+              <label class="field-label">Nominal (Rp)</label>
+              <input id="qaParsedNominal" class="input num" type="number" min="1" step="1" placeholder="0" oninput="updateQaNominalPreview()" required>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Tanggal</label>
+              <input id="qaParsedTanggal" class="input" type="date" required>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Kategori</label>
+              <input id="qaParsedKategori" class="input" type="text" list="categoryDatalist" placeholder="Otomatis / ketik kategori" required>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Keterangan</label>
+              <input id="qaParsedKeterangan" class="input" type="text" placeholder="Ringkasan transaksi..." required>
+            </div>
+          </div>
+        </div>
+
         <div id="qaResultBox" class="wa-sim-box hidden"></div>
 
         <div class="modal-foot">
           <button type="button" class="btn btn-outline" id="btnCancelQuickAi">Tutup</button>
-          <button type="submit" class="btn btn-emerald" id="btnSubmitQuickAi">Catat Otomatis dengan AI</button>
+          <button type="submit" class="btn btn-emerald" id="btnSaveConfirmedTrx">Simpan Transaksi</button>
         </div>
       </form>
     </div>
@@ -1977,7 +2026,7 @@
         'apiLogin', 'apiLogout', 'apiGetDashboard', 'apiGetTransactions',
         'apiUpdateTransaction', 'apiDeleteTransaction', 'apiGetReport',
         'apiGetSettings', 'apiSaveSettings', 'apiAddCategory',
-        'apiToggleCategory', 'apiQuickRecordAI',
+        'apiToggleCategory', 'apiQuickRecordAI', 'apiParseQuickAI', 'apiSaveConfirmedTransaction',
         'apiGetBooks', 'apiAddBook', 'apiUpdateBook', 'apiDeleteBook'
       ];
       function makeProxy(okFn, failFn) {
@@ -3762,10 +3811,42 @@
     }
 
     // ========================================================================
-    // FITUR "+ CATAT CEPAT AI & FOTO/PDF NOTA" (KOMPRESI GAMBAR OTOMATIS)
+    // FITUR "+ CATAT CEPAT AI" (2-TAHAP: BACA OTOMATIS -> CEK -> SIMPAN)
     // ========================================================================
+    function populateQaKasDropdown() {
+      var sel = document.getElementById('qaParsedKas');
+      if (!sel) return;
+      var curr = sel.value;
+      var html = '';
+      for (var i = 0; i < APP.books.length; i++) {
+        var b = APP.books[i];
+        html += '<option value="' + escAttr(b.nama) + '">' + escHtml(b.label) + '</option>';
+      }
+      sel.innerHTML = html;
+      if (curr && findAppBook(curr)) sel.value = curr;
+      else if (APP.books.length) sel.value = APP.books[0].nama;
+    }
+
+    function toggleQaKegiatanField() {
+      var kasVal = document.getElementById('qaParsedKas').value;
+      var bObj = findAppBook(kasVal);
+      var showSub = bObj ? bObj.pakaiSubAcara : false;
+      document.getElementById('qaParsedKegiatanWrap').classList.toggle('hidden', !showSub);
+    }
+
+    function updateQaNominalPreview() {
+      var val = Number(document.getElementById('qaParsedNominal').value || 0);
+      var tipe = document.getElementById('qaParsedTipe').value;
+      var el = document.getElementById('qaNominalPreview');
+      if (!el) return;
+      el.textContent = (tipe === 'Pemasukan' ? '+ ' : '- ') + formatRupiah(Math.max(0, val));
+      el.style.color = val > 0 ? (tipe === 'Pemasukan' ? 'var(--emerald-600)' : 'var(--rose-600)') : 'var(--navy-800)';
+    }
+
     function openQuickAiModal() {
       APP.qaFile = null;
+      populateQaKasDropdown();
+
       document.getElementById('qaText').value = '';
       document.getElementById('qaCameraInput').value = '';
       document.getElementById('qaFileInput').value = '';
@@ -3773,6 +3854,25 @@
       document.getElementById('qaFilePreview').innerHTML = '';
       document.getElementById('qaResultBox').classList.add('hidden');
       document.getElementById('qaResultBox').textContent = '';
+
+      // Default pratinjau mengikuti buku kas yang sedang dibuka (jika sedang di halaman kas tertentu)
+      if (String(APP.currentView).indexOf('book:') === 0) {
+        var activeBookName = APP.currentView.substring(5);
+        if (findAppBook(activeBookName)) {
+          document.getElementById('qaParsedKas').value = activeBookName;
+        }
+      }
+      document.getElementById('qaParsedTipe').value = 'Pengeluaran';
+      document.getElementById('qaParsedKegiatan').value = '';
+      document.getElementById('qaParsedNominal').value = '';
+      document.getElementById('qaParsedTanggal').value = getTodayDateStr();
+      document.getElementById('qaParsedKategori').value = 'Pengeluaran Lainnya';
+      document.getElementById('qaParsedKeterangan').value = '';
+      document.getElementById('qaParseBadge').textContent = 'Ketik / Foto untuk Baca Otomatis';
+      document.getElementById('qaParseBadge').className = 'badge badge-navy';
+      toggleQaKegiatanField();
+      updateQaNominalPreview();
+
       var hintEl = document.getElementById('qaActiveBooksHint');
       if (hintEl && APP.books && APP.books.length) {
         hintEl.innerHTML = 'Buku Kas Aktif: <strong>' + escHtml(APP.books.map(function (b) { return b.nama; }).join(', ')) + '</strong>';
@@ -3795,6 +3895,131 @@
       document.getElementById('qaFileInput').value = '';
       document.getElementById('qaFilePreview').classList.add('hidden');
       document.getElementById('qaFilePreview').innerHTML = '';
+    }
+
+    /**
+     * Pembacaan Otomatis Real-Time saat Admin mengetik di kotak Catat Cepat AI.
+     * Memisahkan Jenis Kas, Tipe, Nominal, dan Keterangan secara instan di layar.
+     */
+    function handleQuickAiLiveInput() {
+      var raw = String(document.getElementById('qaText').value || '').trim();
+      var badge = document.getElementById('qaParseBadge');
+      if (!raw) {
+        badge.textContent = 'Menunggu Input';
+        badge.className = 'badge badge-navy';
+        document.getElementById('qaParsedNominal').value = '';
+        document.getElementById('qaParsedKeterangan').value = '';
+        updateQaNominalPreview();
+        return;
+      }
+
+      var lower = raw.toLowerCase();
+
+      // 1. Deteksi Jenis Kas dari seluruh buku kas aktif
+      var detectedKas = '';
+      var matchedKasToken = '';
+      for (var i = 0; i < APP.books.length; i++) {
+        var bName = APP.books[i].nama;
+        var bLow = bName.toLowerCase();
+        var reExact = new RegExp('(^|\\s|#)' + escapeRegExpClient(bLow) + '(\\s|$|,|:|-)', 'i');
+        if (reExact.test(raw)) {
+          detectedKas = bName;
+          matchedKasToken = bName;
+          break;
+        }
+      }
+      if (!detectedKas) {
+        if (/\b(kantor|proyek|klien|atk|operasional|rapat|invoice)\b/i.test(lower) && findAppBook('Kantor')) detectedKas = findAppBook('Kantor').nama;
+        else if (/\b(kegiatan|acara|panitia|kepanitiaan|event|baksos|gathering|hut|seminar)\b/i.test(lower) && findAppBook('Kegiatan')) detectedKas = findAppBook('Kegiatan').nama;
+        else if (/\b(pribadi|sendiri|keluarga|rumah|jajan)\b/i.test(lower) && findAppBook('Pribadi')) detectedKas = findAppBook('Pribadi').nama;
+      }
+      if (detectedKas) {
+        document.getElementById('qaParsedKas').value = detectedKas;
+        toggleQaKegiatanField();
+      }
+
+      // 2. Deteksi Tipe Arus Kas (Pemasukan vs Pengeluaran)
+      var isMasuk = /\b(masuk|terima|dapat|gaji|pendapatan|jual|penjualan|sponsor|donasi|iuran|pemasukan|bonus|profit|omzet|hibah masuk|transfer masuk)\b/i.test(lower);
+      var tipe = isMasuk ? 'Pemasukan' : 'Pengeluaran';
+      document.getElementById('qaParsedTipe').value = tipe;
+
+      // 3. Deteksi Nominal (185rb, 2.5jt, 50k, Rp 125.000, 45000)
+      var nomInfo = extractClientNominal(raw);
+      if (nomInfo.value > 0) {
+        document.getElementById('qaParsedNominal').value = nomInfo.value;
+      } else {
+        document.getElementById('qaParsedNominal').value = '';
+      }
+
+      // 4. Ekstrak Keterangan Bersih (hapus nama kas di awal & token nominal mentah)
+      var ket = raw;
+      if (matchedKasToken) {
+        ket = ket.replace(new RegExp('^#?' + escapeRegExpClient(matchedKasToken) + '\\b\\s*[:-]?\\s*', 'i'), '');
+      }
+      if (nomInfo.matchedText) {
+        ket = ket.replace(nomInfo.matchedText, ' ');
+      }
+      ket = ket.replace(/\s+/g, ' ').replace(/^[\s,-]+|[\s,-]+$/g, '').trim();
+      document.getElementById('qaParsedKeterangan').value = ket || raw;
+
+      // 5. Tebak Kategori awal sesuai buku kas & tipe
+      var currKat = String(document.getElementById('qaParsedKategori').value || '');
+      if (!currKat || currKat === 'Pengeluaran Lainnya' || currKat === 'Pemasukan Lainnya') {
+        document.getElementById('qaParsedKategori').value = guessClientCategory(document.getElementById('qaParsedKas').value, tipe, lower);
+      }
+
+      badge.textContent = nomInfo.value > 0 ? 'Terbaca Otomatis (Siap Cek & Simpan)' : 'Ketik Nominal / Klik Baca AI';
+      badge.className = nomInfo.value > 0 ? 'badge badge-ok' : 'badge badge-warn';
+      updateQaNominalPreview();
+    }
+
+    function escapeRegExpClient(str) {
+      return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function extractClientNominal(text) {
+      var s = String(text || '');
+      var mSuffix = s.match(/(?:rp\.?\s*)?(\d+(?:[.,]\d+)?)\s*(juta|jt|ribu|rb|k)\b/i);
+      if (mSuffix) {
+        var base = parseFloat(mSuffix[1].replace(',', '.'));
+        var unit = mSuffix[2].toLowerCase();
+        if (!isNaN(base)) {
+          var val = (unit === 'juta' || unit === 'jt') ? Math.round(base * 1000000) : Math.round(base * 1000);
+          return { value: val, matchedText: mSuffix[0] };
+        }
+      }
+      var mPlain = s.match(/(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d{4,})\b/i);
+      if (mPlain) {
+        var digits = mPlain[1].replace(/[^0-9]/g, '');
+        var num = parseInt(digits, 10);
+        if (!isNaN(num) && num > 0) {
+          return { value: num, matchedText: mPlain[0] };
+        }
+      }
+      return { value: 0, matchedText: '' };
+    }
+
+    function guessClientCategory(kasName, tipe, lowerText) {
+      var list = APP.categoriesMaster || [];
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (c.tipe !== tipe) continue;
+        var words = c.nama.toLowerCase().split(/[\s\/&,-]+/);
+        for (var w = 0; w < words.length; w++) {
+          if (words[w].length >= 3 && lowerText.indexOf(words[w]) >= 0) {
+            return c.nama;
+          }
+        }
+      }
+      if (/\b(makan|minum|kopi|snack|katering|nasi|warung|resto)\b/i.test(lowerText)) {
+        return kasName === 'Kegiatan' ? 'Konsumsi Acara' : (kasName === 'Kantor' ? 'Konsumsi Rapat' : 'Makan & Minum');
+      }
+      if (/\b(kertas|tinta|printer|pulpen|atk|map|fotokopi)\b/i.test(lowerText)) return 'ATK & Perlengkapan';
+      if (/\b(bensin|bbm|parkir|tol|grab|gojek|ongkir|kurir)\b/i.test(lowerText)) return kasName === 'Kantor' ? 'Transportasi & Kurir' : 'Transportasi & BBM';
+      if (/\b(listrik|air|wifi|internet|token|pulsa)\b/i.test(lowerText)) return 'Listrik, Air & Internet';
+      if (/\b(gaji|honor|upah)\b/i.test(lowerText)) return tipe === 'Pemasukan' ? 'Gaji / Penghasilan' : 'Gaji & Honor';
+      if (/\b(sponsor|donasi|sumbangan)\b/i.test(lowerText)) return 'Sponsor & Donasi';
+      return tipe === 'Pemasukan' ? 'Pemasukan Lainnya' : 'Pengeluaran Lainnya';
     }
 
     function handleQuickAiFilePicked(e) {
@@ -3826,6 +4051,7 @@
             sizeKb: Math.max(1, Math.round(file.size / 1024))
           };
           renderQuickAiPreview(false);
+          handleParseWithAi();
         };
         pdfReader.readAsDataURL(file);
         return;
@@ -3856,6 +4082,7 @@
             sizeKb: Math.max(1, Math.round((compressedDataUrl.length * 3 / 4) / 1024))
           };
           renderQuickAiPreview(true);
+          handleParseWithAi();
         };
         imgObj.onerror = function () {
           showToast('Gagal memproses foto. Coba pilih foto lain.', 'error');
@@ -3882,31 +4109,34 @@
         left +
         '  <div style="min-width:0;">' +
         '    <div style="font-size:12.5px; font-weight:700; color:var(--navy-800); word-break:break-all;">' + escHtml(APP.qaFile.name) + '</div>' +
-        '    <div style="font-size:11px; color:var(--text-500);">Siap dibaca AI Gemini (' + APP.qaFile.sizeKb + ' KB)</div>' +
+        '    <div style="font-size:11px; color:var(--text-500);">Bukti siap diunggah ke Drive (' + APP.qaFile.sizeKb + ' KB)</div>' +
         '  </div>' +
         '</div>' +
         '<button type="button" class="btn btn-danger-soft btn-sm" onclick="clearQuickAiFile()">Hapus</button>';
       box.classList.remove('hidden');
     }
 
-    function handleSubmitQuickAi() {
+    /**
+     * TAHAP 1 (Server AI Gemini): Membaca teks & foto/PDF nota TANPA menyimpan dulu.
+     */
+    function handleParseWithAi() {
       if (!hasBackendConnection()) {
-        showToast('Hubungkan URL Web App Google Apps Script terlebih dahulu.', 'info');
+        showToast('Koneksi backend belum aktif.', 'info');
         return;
       }
 
       var textBody = String(document.getElementById('qaText').value || '').trim();
       if (!textBody && !APP.qaFile) {
-        showToast('Ketik pesan transaksi atau lampirkan foto/PDF nota terlebih dahulu.', 'error');
+        showToast('Ketik transaksi atau pilih foto/PDF nota terlebih dahulu.', 'error');
         return;
       }
 
-      var btn = document.getElementById('btnSubmitQuickAi');
-      var resBox = document.getElementById('qaResultBox');
-      resBox.classList.add('hidden');
-
+      var btn = document.getElementById('btnParseWithAi');
+      var badge = document.getElementById('qaParseBadge');
       btn.disabled = true;
-      btn.textContent = 'AI sedang membaca & menyimpan...';
+      btn.textContent = 'Membaca AI...';
+      badge.textContent = 'AI Gemini sedang membaca...';
+      badge.className = 'badge badge-warn';
 
       var payload = {
         textBody: textBody,
@@ -3918,29 +4148,111 @@
       getBackendRunner()
         .withSuccessHandler(function (res) {
           btn.disabled = false;
-          btn.textContent = 'Catat Otomatis dengan AI';
+          btn.textContent = 'Baca AI Gemini';
 
-          if (!res || !res.success) {
-            resBox.textContent = (res && res.replyText) ? res.replyText : 'Nominal belum terbaca jelas. Coba tambahkan nominalnya.';
-            resBox.classList.remove('hidden');
-            showToast('Nominal tidak terbaca, silakan lengkapi teks.', 'error');
+          if (!res || !res.success || !res.parsed) {
+            badge.textContent = 'Silakan lengkapi manual';
+            badge.className = 'badge badge-warn';
+            showToast('AI belum dapat membaca detail. Silakan isi kolom pratinjau lalu Simpan.', 'info');
             return;
           }
 
-          resBox.textContent = res.replyText || 'Transaksi berhasil dicatat!';
-          resBox.classList.remove('hidden');
-          document.getElementById('qaText').value = '';
-          clearQuickAiFile();
+          var p = res.parsed;
+          populateQaKasDropdown();
+          if (findAppBook(p.jenisKas)) {
+            document.getElementById('qaParsedKas').value = p.jenisKas;
+          }
+          document.getElementById('qaParsedTipe').value = p.tipe === 'Pemasukan' ? 'Pemasukan' : 'Pengeluaran';
+          document.getElementById('qaParsedKegiatan').value = p.namaKegiatan && p.namaKegiatan !== '-' ? p.namaKegiatan : '';
+          document.getElementById('qaParsedNominal').value = p.nominal > 0 ? p.nominal : '';
+          document.getElementById('qaParsedTanggal').value = p.tanggal || getTodayDateStr();
+          document.getElementById('qaParsedKategori').value = p.kategori || '';
+          document.getElementById('qaParsedKeterangan').value = p.keterangan || '';
+          toggleQaKegiatanField();
+          updateQaNominalPreview();
+
+          if (res.warning) {
+            badge.textContent = 'Cek & Lengkapi Nominal';
+            badge.className = 'badge badge-warn';
+            showToast(res.warning, 'info');
+          } else {
+            badge.textContent = res.usedGemini ? 'Terbaca AI Gemini — Silakan Cek & Simpan' : 'Terbaca Otomatis — Silakan Cek & Simpan';
+            badge.className = 'badge badge-ok';
+            showToast('Hasil baca otomatis siap! Periksa lalu klik Simpan Transaksi.', 'success');
+          }
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Baca AI Gemini';
+          badge.textContent = 'Gagal baca AI (bisa isi manual)';
+          badge.className = 'badge badge-warn';
+          handleServerError(err, 'Gagal membaca dengan AI Gemini.');
+        })
+        .apiParseQuickAI(APP.token, payload);
+    }
+
+    /**
+     * TAHAP 2 (Simpan Setelah Diverifikasi Admin): Menyimpan ke Google Sheets & Google Drive.
+     */
+    function handleSaveConfirmedQuickAi() {
+      if (!hasBackendConnection()) {
+        showToast('Koneksi backend belum aktif.', 'info');
+        return;
+      }
+
+      var nominal = Number(document.getElementById('qaParsedNominal').value || 0);
+      if (nominal <= 0) {
+        showToast('Nominal harus diisi lebih besar dari Rp 0 sebelum disimpan.', 'error');
+        document.getElementById('qaParsedNominal').focus();
+        return;
+      }
+
+      var keterangan = String(document.getElementById('qaParsedKeterangan').value || '').trim();
+      if (!keterangan) {
+        showToast('Keterangan transaksi wajib diisi.', 'error');
+        document.getElementById('qaParsedKeterangan').focus();
+        return;
+      }
+
+      var btn = document.getElementById('btnSaveConfirmedTrx');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      var payload = {
+        jenisKas: String(document.getElementById('qaParsedKas').value || ''),
+        tipe: String(document.getElementById('qaParsedTipe').value || 'Pengeluaran'),
+        namaKegiatan: String(document.getElementById('qaParsedKegiatan').value || '').trim(),
+        nominal: nominal,
+        tanggal: String(document.getElementById('qaParsedTanggal').value || getTodayDateStr()),
+        kategori: String(document.getElementById('qaParsedKategori').value || '').trim(),
+        keterangan: keterangan,
+        pesanAsli: String(document.getElementById('qaText').value || keterangan).trim(),
+        fileBase64: APP.qaFile ? APP.qaFile.base64 : '',
+        fileMime: APP.qaFile ? APP.qaFile.mime : '',
+        fileName: APP.qaFile ? APP.qaFile.name : ''
+      };
+
+      getBackendRunner()
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Transaksi';
+
+          if (!res || !res.success) {
+            showToast('Gagal menyimpan transaksi.', 'error');
+            return;
+          }
+
+          closeQuickAiModal();
           invalidateAllCaches();
-          showToast('Tercatat ' + (res.trx ? res.trx.id : '') + ' & saldo langsung diperbarui!', 'success');
+          showToast('Tersimpan ' + (res.trx ? res.trx.id : '') + ' (' + payload.jenisKas + ' — ' + formatRupiah(nominal) + ') & saldo diperbarui!', 'success');
           navigateTo(APP.currentView);
         })
         .withFailureHandler(function (err) {
           btn.disabled = false;
-          btn.textContent = 'Catat Otomatis dengan AI';
-          handleServerError(err, 'Gagal mencatat transaksi AI.');
+          btn.textContent = 'Simpan Transaksi';
+          handleServerError(err, 'Gagal menyimpan transaksi.');
         })
-        .apiQuickRecordAI(APP.token, payload);
+        .apiSaveConfirmedTransaction(APP.token, payload);
     }
 
     // ========================================================================
