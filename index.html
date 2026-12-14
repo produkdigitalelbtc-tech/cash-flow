@@ -267,20 +267,9 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
-      padding: 16px 14px 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .sidebar-logo-card {
-      width: 100%;
-      background: #FFFFFF;
-      border-radius: 14px;
-      padding: 8px 10px;
-      box-shadow: 0 8px 20px rgba(7, 27, 43, 0.24);
-      display: flex;
-      align-items: center;
       justify-content: center;
+      padding: 16px 14px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     }
 
     .sidebar-logo-img {
@@ -289,6 +278,7 @@
       height: auto;
       display: block;
       object-fit: contain;
+      filter: drop-shadow(0 6px 14px rgba(5, 22, 36, 0.38));
     }
 
     .mobile-brand-row {
@@ -298,22 +288,13 @@
       min-width: 0;
     }
 
-    .mobile-logo-badge {
-      background: #FFFFFF;
-      border-radius: 10px;
-      padding: 4px 6px;
-      box-shadow: 0 4px 12px rgba(7, 27, 43, 0.2);
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
     .mobile-logo-img {
-      height: 30px;
+      height: 40px;
       width: auto;
       display: block;
       object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 3px 8px rgba(5, 22, 36, 0.34));
     }
 
     .report-logo-img {
@@ -1677,9 +1658,7 @@
     <!-- Desktop Sidebar -->
     <aside class="sidebar">
       <div class="sidebar-brand">
-        <div class="sidebar-logo-card">
-          <img class="sidebar-logo-img" src="logo-fm.jpg" alt="FM CASH FLOW" onerror="this.onerror=null; this.src='https://cash-flow-three-gold.vercel.app/logo-fm.jpg';">
-        </div>
+        <img class="sidebar-logo-img" src="logo-fm-dark.png" alt="FM CASH FLOW" onerror="this.onerror=null; this.src='https://cash-flow-three-gold.vercel.app/logo-fm-dark.png';">
       </div>
 
       <nav class="sidebar-nav" id="desktopNav">
@@ -1753,9 +1732,7 @@
       <div class="mobile-header">
         <div class="mobile-header-top">
           <div class="mobile-brand-row">
-            <div class="mobile-logo-badge">
-              <img class="mobile-logo-img" src="logo-fm.jpg" alt="FM CASH FLOW" onerror="this.onerror=null; this.src='https://cash-flow-three-gold.vercel.app/logo-fm.jpg';">
-            </div>
+            <img class="mobile-logo-img" src="logo-fm-dark.png" alt="FM CASH FLOW" onerror="this.onerror=null; this.src='https://cash-flow-three-gold.vercel.app/logo-fm-dark.png';">
             <div style="min-width:0;">
               <div class="mobile-greet-sub">FM CASH FLOW</div>
               <div class="mobile-greet-title" id="mobileHeaderTitle">Halo, Admin Keuangan</div>
@@ -3750,16 +3727,15 @@
         img.onload = function () {
           try {
             var c = document.createElement('canvas');
-            c.width = img.naturalWidth || 450;
-            c.height = img.naturalHeight || 300;
+            c.width = img.naturalWidth || 540;
+            c.height = img.naturalHeight || 350;
             var ctx = c.getContext('2d');
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.clearRect(0, 0, c.width, c.height);
             ctx.drawImage(img, 0, 0, c.width, c.height);
-            APP.logoDataUrl = c.toDataURL('image/jpeg', 0.9);
+            APP.logoDataUrl = c.toDataURL('image/png');
           } catch (e) {}
         };
-        img.src = hasGasRuntime() ? 'https://cash-flow-three-gold.vercel.app/logo-fm.jpg' : 'logo-fm.jpg';
+        img.src = hasGasRuntime() ? 'https://cash-flow-three-gold.vercel.app/logo-fm-dark.png' : 'logo-fm-dark.png';
       } catch (e) {}
     }
 
@@ -3774,15 +3750,13 @@
 
       var doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-      // Header Navy Banner + Logo Resmi FM CASH FLOW
+      // Header Navy Banner + Logo Transparan Resmi FM CASH FLOW
       doc.setFillColor(19, 63, 93);
       doc.rect(0, 0, 210, 30, 'F');
       var textStartX = 14;
       if (APP.logoDataUrl) {
         try {
-          doc.setFillColor(255, 255, 255);
-          doc.roundedRect(12, 4.5, 30, 21, 2.5, 2.5, 'F');
-          doc.addImage(APP.logoDataUrl, 'JPEG', 13.5, 5.5, 27, 19);
+          doc.addImage(APP.logoDataUrl, 'PNG', 11, 4, 32, 22);
           textStartX = 47;
         } catch (e) {}
       }
