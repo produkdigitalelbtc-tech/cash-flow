@@ -943,6 +943,30 @@
     .field-msg.ok { color: #15803D; }
     .field-msg.info { color: var(--sky-600); }
 
+    .pin-field-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pin-field-row .input {
+      padding-right: 62px;
+    }
+    .pin-eye-btn {
+      position: absolute;
+      right: 6px;
+      border: none;
+      background: #EFF5FA;
+      color: var(--navy-800);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .pin-eye-btn:hover { background: #DCEAF6; }
+
     .live-sim-bar {
       margin-top: 10px;
       padding: 9px 12px;
@@ -1724,8 +1748,11 @@
       <!-- Content Area -->
       <main class="content-area">
         <div id="defaultPinBanner" class="info-banner hidden no-print">
-          <span><strong>Keamanan:</strong> Anda masih memakai PIN bawaan (<code>123456</code>). Demi keamanan, segera atur <code>ADMIN_PIN</code> di Google Apps Script &rarr; Project Settings &rarr; Script Properties.</span>
-          <button class="btn btn-sm btn-outline" onclick="document.getElementById('defaultPinBanner').classList.add('hidden');">Tutup</button>
+          <span><strong>Keamanan:</strong> Anda masih memakai PIN bawaan (<code>123456</code>). Demi keamanan, segera ganti PIN Admin Anda.</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-primary" onclick="openChangePinShortcut()">Ubah PIN Sekarang</button>
+            <button class="btn btn-sm btn-outline" onclick="document.getElementById('defaultPinBanner').classList.add('hidden');">Tutup</button>
+          </div>
         </div>
 
         <div id="offlinePreviewBanner" class="info-banner hidden no-print" style="background:#EFF7FD; border-color:#BFE0F7; color:#154C73;">
@@ -2241,7 +2268,7 @@
         return google.script.run;
       }
       var actions = [
-        'apiLogin', 'apiLogout', 'apiGetDashboard', 'apiGetTransactions',
+        'apiLogin', 'apiLogout', 'apiChangePin', 'apiGetDashboard', 'apiGetTransactions',
         'apiUpdateTransaction', 'apiDeleteTransaction', 'apiGetReport',
         'apiGetSettings', 'apiSaveSettings', 'apiAddCategory',
         'apiToggleCategory', 'apiQuickRecordAI', 'apiParseQuickAI', 'apiSaveConfirmedTransaction',
@@ -3937,14 +3964,49 @@
       html += '    </form>';
       html += '  </div>';
 
+      html += '  <div class="card" id="changePinCard">';
+      html += '    <div class="card-header"><div><div class="card-title">Ubah PIN Admin</div><div class="card-subtitle">Ganti PIN login langsung dari sini (4&ndash;20 karakter, tanpa spasi)</div></div><span class="badge badge-navy">Keamanan</span></div>';
+      html += '    <form id="changePinForm" onsubmit="event.preventDefault(); handleChangePinSubmit();">';
+      html += '      <div class="modal-form-grid">';
+      html += '        <div class="field-group" style="grid-column:span 2;">';
+      html += '          <label class="field-label">PIN Lama</label>';
+      html += '          <div class="pin-field-row">';
+      html += '            <input id="pinOldInput" class="input" type="password" placeholder="Masukkan PIN saat ini" autocomplete="current-password" oninput="validateChangePinForm()" required>';
+      html += '            <button type="button" class="pin-eye-btn" onclick="togglePinFieldVisibility(\'pinOldInput\', this)">Lihat</button>';
+      html += '          </div>';
+      html += '          <div id="pinOldMsg" class="field-msg"></div>';
+      html += '        </div>';
+      html += '        <div class="field-group">';
+      html += '          <label class="field-label">PIN Baru</label>';
+      html += '          <div class="pin-field-row">';
+      html += '            <input id="pinNewInput" class="input" type="password" placeholder="Minimal 4 karakter" maxlength="20" autocomplete="new-password" oninput="validateChangePinForm()" required>';
+      html += '            <button type="button" class="pin-eye-btn" onclick="togglePinFieldVisibility(\'pinNewInput\', this)">Lihat</button>';
+      html += '          </div>';
+      html += '          <div id="pinNewMsg" class="field-msg"></div>';
+      html += '        </div>';
+      html += '        <div class="field-group">';
+      html += '          <label class="field-label">Konfirmasi PIN Baru</label>';
+      html += '          <div class="pin-field-row">';
+      html += '            <input id="pinConfirmInput" class="input" type="password" placeholder="Ulangi PIN baru" maxlength="20" autocomplete="new-password" oninput="validateChangePinForm()" required>';
+      html += '            <button type="button" class="pin-eye-btn" onclick="togglePinFieldVisibility(\'pinConfirmInput\', this)">Lihat</button>';
+      html += '          </div>';
+      html += '          <div id="pinConfirmMsg" class="field-msg"></div>';
+      html += '        </div>';
+      html += '      </div>';
+      html += '      <div style="margin-top:12px; display:flex; justify-content:flex-end;">';
+      html += '        <button id="btnChangePin" type="submit" class="btn btn-navy">Simpan PIN Baru</button>';
+      html += '      </div>';
+      html += '    </form>';
+      html += '  </div>';
+
       html += '</div>';
 
       // Kolom Kanan: Status Koneksi Script Properties + Master Kategori
       html += '<div style="display:flex; flex-direction:column; gap:16px;">';
 
       html += '  <div class="card">';
-      html += '    <div class="card-header"><div><div class="card-title">Status Koneksi AI &amp; Keamanan</div><div class="card-subtitle">Diatur melalui Apps Script &rarr; Project Settings &rarr; Script Properties</div></div></div>';
-      html += '    <div class="health-list">';
+      html += '    <div class="card-header"><div><div class="card-title">Status Koneksi AI &amp; Keamanan</div><div class="card-subtitle">Status PIN Admin kustom &amp; koneksi Google Gemini AI</div></div></div>';
+      html += '    <div class="health-list" id="healthListWrap">';
       html += healthRowHtml('PIN Admin Kustom (ADMIN_PIN)', h.adminPinSet);
       html += healthRowHtml('Google Gemini API Key (' + h.geminiModel + ')', h.geminiKeySet);
       html += '    </div>';
@@ -4059,6 +4121,157 @@
 
     function healthRowHtml(label, isOk) {
       return '<div class="health-row"><span>' + escHtml(label) + '</span><span class="badge ' + (isOk ? 'badge-ok' : 'badge-warn') + '">' + (isOk ? 'Terpasang' : 'Belum Diisi') + '</span></div>';
+    }
+
+    function openChangePinShortcut() {
+      navigateTo('pengaturan');
+      setTimeout(function () {
+        var el = document.getElementById('pinOldInput');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.focus();
+        }
+      }, 350);
+    }
+
+    function togglePinFieldVisibility(inputId, btnEl) {
+      var inp = document.getElementById(inputId);
+      if (!inp) return;
+      var isPwd = inp.type === 'password';
+      inp.type = isPwd ? 'text' : 'password';
+      if (btnEl) btnEl.textContent = isPwd ? 'Sembunyi' : 'Lihat';
+    }
+
+    function validateChangePinForm() {
+      var oldEl = document.getElementById('pinOldInput');
+      var newEl = document.getElementById('pinNewInput');
+      var cfmEl = document.getElementById('pinConfirmInput');
+      var oldMsg = document.getElementById('pinOldMsg');
+      var newMsg = document.getElementById('pinNewMsg');
+      var cfmMsg = document.getElementById('pinConfirmMsg');
+      if (!oldEl || !newEl || !cfmEl) return false;
+
+      var oldVal = String(oldEl.value || '').trim();
+      var newVal = String(newEl.value || '').trim();
+      var cfmVal = String(cfmEl.value || '').trim();
+      var ok = true;
+
+      if (oldVal) {
+        oldEl.classList.remove('is-invalid');
+        oldEl.classList.add('is-valid');
+        if (oldMsg) { oldMsg.textContent = ''; oldMsg.className = 'field-msg'; }
+      } else {
+        oldEl.classList.remove('is-valid', 'is-invalid');
+        if (oldMsg) { oldMsg.textContent = ''; oldMsg.className = 'field-msg'; }
+        ok = false;
+      }
+
+      if (!newVal) {
+        newEl.classList.remove('is-valid', 'is-invalid');
+        if (newMsg) { newMsg.textContent = ''; newMsg.className = 'field-msg'; }
+        ok = false;
+      } else if (/\s/.test(newVal)) {
+        newEl.classList.add('is-invalid');
+        newEl.classList.remove('is-valid');
+        if (newMsg) { newMsg.textContent = 'PIN baru tidak boleh mengandung spasi.'; newMsg.className = 'field-msg error'; }
+        ok = false;
+      } else if (newVal.length < 4 || newVal.length > 20) {
+        newEl.classList.add('is-invalid');
+        newEl.classList.remove('is-valid');
+        if (newMsg) { newMsg.textContent = 'Minimal 4 karakter (maksimal 20 karakter).'; newMsg.className = 'field-msg error'; }
+        ok = false;
+      } else if (oldVal && newVal === oldVal) {
+        newEl.classList.add('is-invalid');
+        newEl.classList.remove('is-valid');
+        if (newMsg) { newMsg.textContent = 'PIN baru harus berbeda dari PIN lama.'; newMsg.className = 'field-msg error'; }
+        ok = false;
+      } else {
+        newEl.classList.remove('is-invalid');
+        newEl.classList.add('is-valid');
+        if (newMsg) { newMsg.textContent = 'PIN baru memenuhi syarat (' + newVal.length + ' karakter).'; newMsg.className = 'field-msg ok'; }
+      }
+
+      if (!cfmVal) {
+        cfmEl.classList.remove('is-valid', 'is-invalid');
+        if (cfmMsg) { cfmMsg.textContent = ''; cfmMsg.className = 'field-msg'; }
+        ok = false;
+      } else if (cfmVal !== newVal) {
+        cfmEl.classList.add('is-invalid');
+        cfmEl.classList.remove('is-valid');
+        if (cfmMsg) { cfmMsg.textContent = 'Konfirmasi PIN belum cocok.'; cfmMsg.className = 'field-msg error'; }
+        ok = false;
+      } else {
+        cfmEl.classList.remove('is-invalid');
+        cfmEl.classList.add('is-valid');
+        if (cfmMsg) { cfmMsg.textContent = 'Konfirmasi PIN cocok.'; cfmMsg.className = 'field-msg ok'; }
+      }
+
+      return ok;
+    }
+
+    function handleChangePinSubmit() {
+      var oldEl = document.getElementById('pinOldInput');
+      var newEl = document.getElementById('pinNewInput');
+      var cfmEl = document.getElementById('pinConfirmInput');
+      if (!oldEl || !newEl || !cfmEl) return;
+
+      var oldVal = String(oldEl.value || '').trim();
+      var newVal = String(newEl.value || '').trim();
+      var cfmVal = String(cfmEl.value || '').trim();
+
+      if (!oldVal) {
+        oldEl.classList.add('is-invalid');
+        showToast('Masukkan PIN lama terlebih dahulu.', 'error');
+        oldEl.focus();
+        return;
+      }
+      if (!validateChangePinForm() || newVal !== cfmVal) {
+        showToast('Periksa kembali PIN baru dan konfirmasi PIN.', 'error');
+        return;
+      }
+
+      var btn = document.getElementById('btnChangePin');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan PIN...';
+
+      getBackendRunner()
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan PIN Baru';
+          APP.isDefaultPin = false;
+          saveSessionData();
+          document.getElementById('defaultPinBanner').classList.add('hidden');
+
+          oldEl.value = '';
+          newEl.value = '';
+          cfmEl.value = '';
+          oldEl.type = 'password';
+          newEl.type = 'password';
+          cfmEl.type = 'password';
+          validateChangePinForm();
+
+          if (APP.cache.pengaturan && res && res.configHealth) {
+            APP.cache.pengaturan.configHealth = res.configHealth;
+            var hWrap = document.getElementById('healthListWrap');
+            if (hWrap) {
+              hWrap.innerHTML =
+                healthRowHtml('PIN Admin Kustom (ADMIN_PIN)', res.configHealth.adminPinSet) +
+                healthRowHtml('Google Gemini API Key (' + res.configHealth.geminiModel + ')', res.configHealth.geminiKeySet);
+            }
+          }
+          showToast('PIN Admin berhasil diubah! Gunakan PIN baru untuk login berikutnya.', 'success');
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan PIN Baru';
+          var errMsg = (err && err.message) ? err.message : 'Gagal mengubah PIN Admin.';
+          if (errMsg.indexOf('tidak dikenal') >= 0) {
+            showToast('Perbarui code.gs di Google Apps Script (Versi baru) agar fitur Ubah PIN aktif.', 'error');
+            return;
+          }
+          handleServerError(err, 'Gagal mengubah PIN Admin.');
+        })
+        .apiChangePin(APP.token, oldVal, newVal);
     }
 
     function handleSaveSettings() {

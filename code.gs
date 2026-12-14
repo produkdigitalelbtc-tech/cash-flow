@@ -112,6 +112,7 @@ function handleWebApiRequest_(body) {
 
     if (action === 'apiLogin') data = apiLogin(args[0]);
     else if (action === 'apiLogout') data = apiLogout(args[0]);
+    else if (action === 'apiChangePin') data = apiChangePin(args[0], args[1], args[2]);
     else if (action === 'apiGetDashboard') data = apiGetDashboard(args[0], args[1], args[2], args[3]);
     else if (action === 'apiGetTransactions') data = apiGetTransactions(args[0], args[1]);
     else if (action === 'apiUpdateTransaction') data = apiUpdateTransaction(args[0], args[1]);
@@ -531,6 +532,42 @@ function apiLogout(token) {
     CacheService.getScriptCache().remove('SCF_SESSION_' + String(token));
   }
   return { success: true };
+}
+
+function apiChangePin(token, oldPin, newPin) {
+  assertAuth_(token);
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var configuredPin = getProp_('ADMIN_PIN', '');
+    var expectedPin = configuredPin || '123456';
+    var cleanOld = String(oldPin || '').trim();
+    var cleanNew = String(newPin || '').trim();
+
+    if (!cleanOld || cleanOld !== expectedPin) {
+      throw new Error('PIN lama tidak cocok. Silakan periksa kembali.');
+    }
+    if (!cleanNew || cleanNew.length < 4 || cleanNew.length > 20) {
+      throw new Error('PIN baru harus terdiri dari 4 hingga 20 karakter.');
+    }
+    if (/\s/.test(cleanNew)) {
+      throw new Error('PIN baru tidak boleh mengandung spasi.');
+    }
+    if (cleanNew === expectedPin) {
+      throw new Error('PIN baru harus berbeda dari PIN lama.');
+    }
+
+    PropertiesService.getScriptProperties().setProperty('ADMIN_PIN', cleanNew);
+
+    return {
+      success: true,
+      isDefaultPin: false,
+      configHealth: getConfigHealth_()
+    };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function assertAuth_(token) {
