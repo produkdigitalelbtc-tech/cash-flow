@@ -1906,6 +1906,7 @@
     var APP = {
       token: '',
       ownerName: 'Admin Keuangan',
+      isDefaultPin: false,
       currentView: 'dashboard',
       dashboardPeriodMode: 'bulanan',
       dashboardPeriodVal: getTodayMonthStr(),
@@ -1955,6 +1956,76 @@
     // ========================================================================
     var DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwlmfPOy73hyf_ia2q75lJhahxW3vBSob_mhBU7U3DpxfSWxkUZ9VGjHpUAxyopj3I-/exec';
     var LS_GAS_URL_KEY = 'SCF_GAS_API_URL';
+    var LS_SESSION_KEY = 'SCF_SESSION_DATA';
+    var SS_LAST_VIEW_KEY = 'SCF_LAST_VIEW';
+
+    function saveSessionData() {
+      if (!APP.token) return;
+      try {
+        localStorage.setItem(LS_SESSION_KEY, JSON.stringify({
+          token: APP.token,
+          ownerName: APP.ownerName || 'Admin Keuangan',
+          isDefaultPin: Boolean(APP.isDefaultPin),
+          books: APP.books || []
+        }));
+      } catch (e) {}
+    }
+
+    function loadSessionData() {
+      try {
+        var raw = localStorage.getItem(LS_SESSION_KEY);
+        if (!raw) return null;
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.token === 'string' && parsed.token.trim()) {
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function clearSessionData() {
+      try { localStorage.removeItem(LS_SESSION_KEY); } catch (e) {}
+      try { sessionStorage.removeItem(SS_LAST_VIEW_KEY); } catch (e) {}
+    }
+
+    function saveLastView(view) {
+      if (!APP.token || !view) return;
+      try { sessionStorage.setItem(SS_LAST_VIEW_KEY, String(view)); } catch (e) {}
+    }
+
+    function loadLastView() {
+      try {
+        var v = sessionStorage.getItem(SS_LAST_VIEW_KEY);
+        if (v && typeof v === 'string') return v;
+      } catch (e) {}
+      return 'dashboard';
+    }
+
+    function restoreSessionIfAvailable() {
+      if (!hasBackendConnection()) return false;
+      var saved = loadSessionData();
+      if (!saved || !saved.token) return false;
+
+      APP.token = saved.token;
+      APP.ownerName = saved.ownerName || 'Admin Keuangan';
+      APP.isDefaultPin = Boolean(saved.isDefaultPin);
+      if (saved.books && saved.books.length) {
+        syncBooksState(saved.books);
+      }
+
+      document.getElementById('topbarOwner').textContent = APP.ownerName;
+      document.getElementById('mobileHeaderTitle').textContent = 'Halo, ' + APP.ownerName;
+      document.getElementById('defaultPinBanner').classList.toggle('hidden', !APP.isDefaultPin);
+      document.getElementById('loginOverlay').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+
+      var targetView = loadLastView() || 'dashboard';
+      if (targetView.indexOf('book:') === 0 && !findAppBook(targetView.substring(5))) {
+        targetView = 'dashboard';
+      }
+      navigateTo(targetView);
+      return true;
+    }
 
     function hasGasRuntime() {
       return typeof google !== 'undefined' && google.script && google.script.run;
@@ -2066,8 +2137,10 @@
 
       syncLoginGasUrlUi();
 
-      var pinEl = document.getElementById('pinInput');
-      if (pinEl) pinEl.focus();
+      if (!restoreSessionIfAvailable()) {
+        var pinEl = document.getElementById('pinInput');
+        if (pinEl) pinEl.focus();
+      }
     });
 
     function bindStaticEvents() {
@@ -2253,12 +2326,12 @@
           }
           APP.token = res.token;
           APP.ownerName = res.ownerName || 'Admin Keuangan';
+          APP.isDefaultPin = Boolean(res.isDefaultPin);
           if (res.books && res.books.length) syncBooksState(res.books);
+          saveSessionData();
           document.getElementById('topbarOwner').textContent = APP.ownerName;
           document.getElementById('mobileHeaderTitle').textContent = 'Halo, ' + APP.ownerName;
-          if (res.isDefaultPin) {
-            document.getElementById('defaultPinBanner').classList.remove('hidden');
-          }
+          document.getElementById('defaultPinBanner').classList.toggle('hidden', !APP.isDefaultPin);
           document.getElementById('loginOverlay').classList.add('hidden');
           document.getElementById('appShell').classList.remove('hidden');
           showToast('Selamat datang di SMART CASH FLOW', 'success');
@@ -2273,27 +2346,32 @@
         .apiLogin(pinVal);
     }
 
-    function handleLogout() {
+    function handleLogout(isExpired) {
       var tok = APP.token;
       APP.token = '';
+      APP.isDefaultPin = false;
       APP.cache = {};
       APP.trxMap = {};
+      clearSessionData();
       destroyCharts();
       if (hasBackendConnection() && tok) {
         getBackendRunner().withFailureHandler(function () {}).apiLogout(tok);
       }
       document.getElementById('pinInput').value = '';
+      document.getElementById('defaultPinBanner').classList.add('hidden');
       document.getElementById('appShell').classList.add('hidden');
       document.getElementById('loginOverlay').classList.remove('hidden');
       syncLoginGasUrlUi();
-      showToast('Anda telah keluar dari sesi Admin.', 'info');
+      if (isExpired !== true) {
+        showToast('Anda telah keluar dari sesi Admin.', 'info');
+      }
     }
 
     function handleServerError(err, fallbackMsg) {
       var msg = (err && err.message) ? err.message : (fallbackMsg || 'Terjadi kesalahan server.');
       if (msg.indexOf('AUTH_REQUIRED') >= 0 || msg.indexOf('AUTH_EXPIRED') >= 0) {
         showToast('Sesi login berakhir. Silakan masukkan PIN kembali.', 'error');
-        handleLogout();
+        handleLogout(true);
         return;
       }
       showToast(msg, 'error');
@@ -2307,6 +2385,7 @@
       APP.books = booksList;
       renderDynamicBookNavs();
       populateEditKasDropdown();
+      if (APP.token) saveSessionData();
     }
 
     function findAppBook(kasName) {
@@ -2380,6 +2459,7 @@
       var isBookRoute = String(view || '').indexOf('book:') === 0;
       if (!isBookRoute && !VIEW_META[view]) view = 'dashboard';
       APP.currentView = view;
+      saveLastView(view);
 
       // Update active nav styling
       var sideItems = document.querySelectorAll('#desktopNav .nav-item');
@@ -3440,6 +3520,7 @@
           btn.disabled = false;
           btn.textContent = 'Simpan Pengaturan';
           APP.ownerName = payload.namaPemilik || 'Admin Keuangan';
+          saveSessionData();
           document.getElementById('topbarOwner').textContent = APP.ownerName;
           document.getElementById('mobileHeaderTitle').textContent = 'Halo, ' + APP.ownerName;
           invalidateAllCaches();

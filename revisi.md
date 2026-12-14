@@ -1,3 +1,3 @@
-# Draft Revisi — SMART CASH FLOW
+# Rencana Revisi: SMART CASH FLOW
 
-*(Belum ada rencana revisi aktif. Revisi v2.2 telah diterapkan dan disinkronkan permanen ke Zona Bawah `prd.md`.)*
+Belum ada rencana revisi tertunda. Revisi terakhir (**v2.3 — Sesi Login Tahan Refresh & Ingat Menu Terakhir**) telah selesai diterapkan dan disinkronkan ke `prd.md` (Zona Bawah).
