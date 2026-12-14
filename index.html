@@ -1441,15 +1441,6 @@
       <h1>SMART CASH FLOW</h1>
       <p>Sistem Pencatatan Keuangan Otomatis Berbasis WhatsApp &amp; AI. Masukkan PIN Admin untuk masuk.</p>
       <form id="loginForm" onsubmit="event.preventDefault(); handleLoginSubmit();">
-        <div id="gasUrlSection" class="hidden" style="text-align:left; margin-bottom:12px;">
-          <label class="field-label" style="display:block; margin-bottom:5px;">URL Web App Google Apps Script (<code>/exec</code>)</label>
-          <input id="gasUrlInput" type="url" class="input" placeholder="https://script.google.com/macros/s/.../exec" style="font-size:12px;">
-          <div style="font-size:11px; color:var(--text-500); margin-top:4px;">Diisi 1 kali saja di browser ini untuk menghubungkan Vercel ke Google Sheets Anda.</div>
-        </div>
-        <div id="gasUrlConnectedBadge" class="hidden" style="display:flex; align-items:center; justify-content:space-between; background:#ECFDF5; border:1px solid #BBF7D0; color:#15803D; border-radius:10px; padding:7px 11px; font-size:11.5px; font-weight:600; margin-bottom:12px;">
-          <span>Backend Google Sheets Terhubung</span>
-          <button type="button" onclick="toggleGasUrlEditor()" style="background:none; border:none; color:#133F5D; font-weight:700; cursor:pointer; font-size:11.5px; text-decoration:underline;">Ubah URL</button>
-        </div>
         <div class="pin-input-wrap">
           <input id="pinInput" type="password" class="pin-input" placeholder="Masukkan PIN Admin" autocomplete="current-password" required>
         </div>
@@ -1459,7 +1450,7 @@
       </form>
       <div id="loginError" style="color:#DC2626; font-size:12.5px; font-weight:600; margin-top:10px;" class="hidden"></div>
       <div class="login-hint">
-        Akses khusus <strong>1 Admin</strong>. Jika belum menyetel <code>ADMIN_PIN</code> di Script Properties, gunakan PIN awal <strong>123456</strong> lalu segera ubah di pengaturan Google Apps Script.
+        Akses khusus <strong>1 Admin</strong> &bull; SMART CASH FLOW
       </div>
     </div>
   </div>
@@ -1836,7 +1827,9 @@
     function getGasApiUrl() {
       try {
         var stored = localStorage.getItem(LS_GAS_URL_KEY);
-        if (stored && stored.trim()) return stored.trim();
+        if (stored && stored.trim().indexOf('https://script.google.com/') === 0 && stored.indexOf('/exec') > 0) {
+          return stored.trim();
+        }
       } catch (e) {}
       return String(DEFAULT_GAS_API_URL || '').trim();
     }
@@ -1855,29 +1848,7 @@
     }
 
     function syncLoginGasUrlUi() {
-      if (hasGasRuntime()) return;
-      var saved = getGasApiUrl();
-      var sec = document.getElementById('gasUrlSection');
-      var badge = document.getElementById('gasUrlConnectedBadge');
-      var inp = document.getElementById('gasUrlInput');
-      if (inp && saved) inp.value = saved;
-      if (saved) {
-        if (sec) sec.classList.add('hidden');
-        if (badge) badge.classList.remove('hidden');
-      } else {
-        if (sec) sec.classList.remove('hidden');
-        if (badge) badge.classList.add('hidden');
-      }
-    }
-
-    function toggleGasUrlEditor() {
-      var sec = document.getElementById('gasUrlSection');
-      var badge = document.getElementById('gasUrlConnectedBadge');
-      var inp = document.getElementById('gasUrlInput');
-      if (inp) inp.value = getGasApiUrl();
-      if (sec) sec.classList.remove('hidden');
-      if (badge) badge.classList.add('hidden');
-      if (inp) inp.focus();
+      // Koneksi backend Google Apps Script berjalan otomatis di belakang layar
     }
 
     function callExternalGasApi(actionName, args, okFn, failFn) {
@@ -2080,25 +2051,10 @@
       var errEl = document.getElementById('loginError');
       errEl.classList.add('hidden');
 
-      if (!hasGasRuntime()) {
-        var sec = document.getElementById('gasUrlSection');
-        var urlInp = document.getElementById('gasUrlInput');
-        if (sec && !sec.classList.contains('hidden') && urlInp) {
-          var typedUrl = String(urlInp.value || '').trim();
-          if (typedUrl.indexOf('https://script.google.com/') !== 0 || typedUrl.indexOf('/exec') === -1) {
-            errEl.textContent = 'Masukkan URL Web App Google Apps Script yang valid (diawali https://script.google.com/... dan diakhiri /exec).';
-            errEl.classList.remove('hidden');
-            return;
-          }
-          saveGasApiUrl(typedUrl);
-          syncLoginGasUrlUi();
-        }
-        if (!getGasApiUrl()) {
-          toggleGasUrlEditor();
-          errEl.textContent = 'Isi URL Web App Google Apps Script (/exec) terlebih dahulu.';
-          errEl.classList.remove('hidden');
-          return;
-        }
+      if (!hasBackendConnection()) {
+        errEl.textContent = 'Koneksi backend Google Apps Script belum terkonfigurasi.';
+        errEl.classList.remove('hidden');
+        return;
       }
 
       var pinVal = String(document.getElementById('pinInput').value || '').trim();
