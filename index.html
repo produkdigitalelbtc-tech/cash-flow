@@ -3610,6 +3610,18 @@
           scopedItems.push(rawItems[t]);
         }
       }
+      // Urutkan kronologis standar pembukuan (transaksi awal di atas: tanggal -> waktu -> kode)
+      scopedItems.sort(function (a, b) {
+        var ta = String(a.tanggal || '');
+        var tb = String(b.tanggal || '');
+        if (ta !== tb) return ta < tb ? -1 : 1;
+        var wa = String(a.waktuCatat || '');
+        var wb = String(b.waktuCatat || '');
+        if (wa !== wb) return wa < wb ? -1 : 1;
+        var ia = String(a.id || '');
+        var ib = String(b.id || '');
+        return ia < ib ? -1 : (ia > ib ? 1 : 0);
+      });
 
       var rawEvents = (rep && rep.eventRecap) ? rep.eventRecap : [];
       var scopedEvents = [];
@@ -3962,7 +3974,11 @@
         theme: 'grid',
         headStyles: { fillColor: [19, 63, 93], fontSize: 7.8 },
         styles: { fontSize: 7.5, cellPadding: 2 },
-        columnStyles: { 6: { halign: 'right', fontStyle: 'bold' } }
+        columnStyles: {
+          0: { cellWidth: 25 },
+          1: { cellWidth: 20 },
+          6: { halign: 'right', fontStyle: 'bold', cellWidth: 'wrap' }
+        }
       });
 
       var fileName = 'Laporan_FM_CASH_FLOW' + scoped.fileTag + '_' + getTodayDateStr() + '.pdf';
