@@ -3570,7 +3570,74 @@
       if (wrap) wrap.innerHTML = buildLaporanBodyHtml(rep);
     }
 
+    function getReportScopedViewData(rep) {
+      var rawFilterKas = (rep && rep.meta && rep.meta.filterKas) ? String(rep.meta.filterKas).trim() : 'Semua';
+      var isSingleKas = Boolean(rawFilterKas && rawFilterKas !== 'Semua' && rawFilterKas !== 'Semua Buku Kas');
+      var allBooks = (rep && rep.bookRecap) ? rep.bookRecap : [];
+      var scopedBooks = [];
+      for (var i = 0; i < allBooks.length; i++) {
+        var b = allBooks[i];
+        if (!isSingleKas || String(b.jenisKas).toLowerCase() === rawFilterKas.toLowerCase()) {
+          if (isSingleKas) {
+            scopedBooks.push({
+              jenisKas: b.jenisKas,
+              label: b.label || ('Keuangan ' + b.jenisKas),
+              saldoAwal: b.saldoAwal,
+              masuk: rep.summary.filteredMasuk,
+              keluar: rep.summary.filteredKeluar,
+              selisih: rep.summary.filteredSelisih,
+              saldoAkhir: b.saldoAkhir,
+              jumlah: rep.summary.filteredJumlah
+            });
+          } else {
+            scopedBooks.push(b);
+          }
+        }
+      }
+
+      var rawCats = (rep && rep.categoryRecap) ? rep.categoryRecap : [];
+      var scopedCats = [];
+      for (var c = 0; c < rawCats.length; c++) {
+        if (!isSingleKas || String(rawCats[c].jenisKas).toLowerCase() === rawFilterKas.toLowerCase()) {
+          scopedCats.push(rawCats[c]);
+        }
+      }
+
+      var rawItems = (rep && rep.items) ? rep.items : [];
+      var scopedItems = [];
+      for (var t = 0; t < rawItems.length; t++) {
+        if (!isSingleKas || String(rawItems[t].jenisKas).toLowerCase() === rawFilterKas.toLowerCase()) {
+          scopedItems.push(rawItems[t]);
+        }
+      }
+
+      var rawEvents = (rep && rep.eventRecap) ? rep.eventRecap : [];
+      var scopedEvents = [];
+      for (var e = 0; e < rawEvents.length; e++) {
+        if (!isSingleKas || !rawEvents[e].jenisKas || String(rawEvents[e].jenisKas).toLowerCase() === rawFilterKas.toLowerCase()) {
+          scopedEvents.push(rawEvents[e]);
+        }
+      }
+
+      var singleBook = (isSingleKas && scopedBooks.length) ? scopedBooks[0] : null;
+      var scopeLabel = singleBook ? (singleBook.label || ('Keuangan ' + singleBook.jenisKas)) : (isSingleKas ? ('Keuangan ' + rawFilterKas) : 'Rekap Gabungan (Semua)');
+      var fileTag = isSingleKas ? ('_' + rawFilterKas.replace(/[^A-Za-z0-9_-]+/g, '_')) : '_Gabungan';
+
+      return {
+        isSingleKas: isSingleKas,
+        filterKas: rawFilterKas,
+        scopeLabel: scopeLabel,
+        fileTag: fileTag,
+        singleBook: singleBook,
+        books: scopedBooks,
+        categories: scopedCats,
+        events: scopedEvents,
+        items: scopedItems
+      };
+    }
+
     function buildLaporanBodyHtml(rep) {
+      var scoped = getReportScopedViewData(rep);
       var html = '';
       // Header Cetak Laporan
       html += '<div class="card" style="margin-bottom:16px;">';
@@ -3579,26 +3646,32 @@
       html += '      <img class="report-logo-img" src="logo-fm.jpg" alt="FM CASH FLOW" onerror="this.onerror=null; this.src=\'https://cash-flow-three-gold.vercel.app/logo-fm.jpg\';">';
       html += '      <div>';
       html += '        <div style="font-size:18px; font-weight:800; color:var(--navy-800);">LAPORAN KEUANGAN — FM CASH FLOW</div>';
-      html += '        <div style="font-size:12.5px; color:var(--text-500); margin-top:2px;">Periode: <strong>' + escHtml(rep.meta.periodeLabel) + '</strong> | Cakupan: <strong>' + escHtml(rep.meta.filterKas) + '</strong></div>';
+      html += '        <div style="font-size:12.5px; color:var(--text-500); margin-top:2px;">Periode: <strong>' + escHtml(rep.meta.periodeLabel) + '</strong> | Cakupan: <strong>' + escHtml(scoped.scopeLabel) + '</strong></div>';
       html += '      </div>';
       html += '    </div>';
       html += '    <div style="text-align:right; font-size:12px; color:var(--text-500);"><div>' + escHtml(rep.meta.ownerName) + '</div><div>Dicetak: ' + escHtml(rep.meta.generatedAt) + '</div></div>';
       html += '  </div>';
 
       // Ringkasan 3 Kartu Periode
+      var saldoCardNote = scoped.singleBook
+        ? ('Saldo Akhir ' + escHtml(scoped.singleBook.label) + ': ' + formatRupiah(scoped.singleBook.saldoAkhir))
+        : ('Saldo Gabungan Saat Ini: ' + formatRupiah(rep.summary.totalSaldoGabungan));
       html += '  <div class="books-grid" style="margin-bottom:18px;">';
       html += '    <div class="book-card" style="cursor:default;"><div class="book-accent pribadi"></div><div class="book-name">Pemasukan Periode</div><div class="book-saldo num txt-in">' + formatRupiah(rep.summary.filteredMasuk) + '</div><div class="cell-sub">' + rep.summary.filteredJumlah + ' transaksi cocok filter</div></div>';
-      html += '    <div class="book-card" style="cursor:default;"><div class="book-accent kegiatan"></div><div class="book-name">Pengeluaran Periode</div><div class="book-saldo num txt-out">' + formatRupiah(rep.summary.filteredKeluar) + '</div><div class="cell-sub">Cakupan: ' + escHtml(rep.meta.filterKas) + '</div></div>';
-      html += '    <div class="book-card" style="cursor:default;"><div class="book-accent kantor"></div><div class="book-name">Selisih Bersih Periode</div><div class="book-saldo num">' + formatRupiah(rep.summary.filteredSelisih) + '</div><div class="cell-sub">Saldo Gabungan Saat Ini: ' + formatRupiah(rep.summary.totalSaldoGabungan) + '</div></div>';
+      html += '    <div class="book-card" style="cursor:default;"><div class="book-accent kegiatan"></div><div class="book-name">Pengeluaran Periode</div><div class="book-saldo num txt-out">' + formatRupiah(rep.summary.filteredKeluar) + '</div><div class="cell-sub">Cakupan: ' + escHtml(scoped.scopeLabel) + '</div></div>';
+      html += '    <div class="book-card" style="cursor:default;"><div class="book-accent kantor"></div><div class="book-name">Selisih Bersih Periode</div><div class="book-saldo num">' + formatRupiah(rep.summary.filteredSelisih) + '</div><div class="cell-sub">' + saldoCardNote + '</div></div>';
       html += '  </div>';
 
-      // Tabel 1: Rekapitulasi Seluruh Buku Kas Terpisah + Gabungan
-      html += '  <div class="card-title" style="margin-bottom:10px;">1. Rekapitulasi Seluruh Buku Kas Terpisah &amp; Gabungan</div>';
+      // Tabel 1: Ringkasan Buku Kas (Sesuai Filter Jenis Kas)
+      var sec1Title = scoped.isSingleKas
+        ? ('1. Ringkasan Buku Kas — ' + escHtml(scoped.scopeLabel))
+        : '1. Rekapitulasi Seluruh Buku Kas Terpisah &amp; Gabungan';
+      html += '  <div class="card-title" style="margin-bottom:10px;">' + sec1Title + '</div>';
       html += '  <div class="table-wrap" style="margin-bottom:18px;"><table class="data-table"><thead><tr>';
       html += '    <th>Jenis Keuangan</th><th class="text-right">Saldo Awal</th><th class="text-right">Pemasukan Periode</th><th class="text-right">Pengeluaran Periode</th><th class="text-right">Selisih Periode</th><th class="text-right">Saldo Akhir Aktual</th>';
       html += '  </tr></thead><tbody>';
-      for (var b = 0; b < rep.bookRecap.length; b++) {
-        var bk = rep.bookRecap[b];
+      for (var b = 0; b < scoped.books.length; b++) {
+        var bk = scoped.books[b];
         html += '<tr>';
         html += '  <td><span class="badge ' + getBookBadgeClass(bk.jenisKas) + '">' + escHtml(bk.label || ('Keuangan ' + bk.jenisKas)) + '</span> <span class="cell-sub">(' + bk.jumlah + ' trx)</span></td>';
         html += '  <td class="text-right num">' + formatRupiah(bk.saldoAwal) + '</td>';
@@ -3608,25 +3681,28 @@
         html += '  <td class="text-right num" style="font-weight:800; color:var(--navy-800);">' + formatRupiah(bk.saldoAkhir) + '</td>';
         html += '</tr>';
       }
-      html += '<tr style="background:#F3F8FC; font-weight:800;">';
-      html += '  <td>TOTAL GABUNGAN (' + rep.summary.grandJumlah + ' trx)</td>';
-      html += '  <td class="text-right num">-</td>';
-      html += '  <td class="text-right num txt-in">' + formatRupiah(rep.summary.grandMasuk) + '</td>';
-      html += '  <td class="text-right num txt-out">' + formatRupiah(rep.summary.grandKeluar) + '</td>';
-      html += '  <td class="text-right num">' + formatRupiah(rep.summary.grandSelisih) + '</td>';
-      html += '  <td class="text-right num" style="color:var(--navy-800);">' + formatRupiah(rep.summary.totalSaldoGabungan) + '</td>';
-      html += '</tr></tbody></table></div>';
+      if (!scoped.isSingleKas) {
+        html += '<tr style="background:#F3F8FC; font-weight:800;">';
+        html += '  <td>TOTAL GABUNGAN (' + rep.summary.grandJumlah + ' trx)</td>';
+        html += '  <td class="text-right num">-</td>';
+        html += '  <td class="text-right num txt-in">' + formatRupiah(rep.summary.grandMasuk) + '</td>';
+        html += '  <td class="text-right num txt-out">' + formatRupiah(rep.summary.grandKeluar) + '</td>';
+        html += '  <td class="text-right num">' + formatRupiah(rep.summary.grandSelisih) + '</td>';
+        html += '  <td class="text-right num" style="color:var(--navy-800);">' + formatRupiah(rep.summary.totalSaldoGabungan) + '</td>';
+        html += '</tr>';
+      }
+      html += '</tbody></table></div>';
 
       // Tabel 2: Rekap per Kategori
-      html += '  <div class="card-title" style="margin-bottom:10px;">2. Laporan per Kategori &amp; Jenis Keuangan</div>';
-      if (!rep.categoryRecap || rep.categoryRecap.length === 0) {
+      html += '  <div class="card-title" style="margin-bottom:10px;">2. Laporan per Kategori' + (scoped.isSingleKas ? (' — ' + escHtml(scoped.scopeLabel)) : ' &amp; Jenis Keuangan') + '</div>';
+      if (!scoped.categories || scoped.categories.length === 0) {
         html += '<div class="empty-state">Tidak ada transaksi pada periode &amp; filter ini.</div>';
       } else {
         html += '<div class="table-wrap" style="margin-bottom:18px;"><table class="data-table"><thead><tr>';
         html += '  <th>Buku Kas</th><th>Tipe</th><th>Kategori</th><th class="text-right">Jumlah</th><th class="text-right">Total Nominal</th>';
         html += '</tr></thead><tbody>';
-        for (var ci = 0; ci < rep.categoryRecap.length; ci++) {
-          var cr = rep.categoryRecap[ci];
+        for (var ci = 0; ci < scoped.categories.length; ci++) {
+          var cr = scoped.categories[ci];
           html += '<tr>';
           html += '  <td><span class="badge ' + getBookBadgeClass(cr.jenisKas) + '">' + escHtml(cr.jenisKas) + '</span></td>';
           html += '  <td><span class="badge ' + (cr.tipe === 'Pemasukan' ? 'badge-in' : 'badge-out') + '">' + escHtml(cr.tipe) + '</span></td>';
@@ -3638,14 +3714,14 @@
         html += '</tbody></table></div>';
       }
 
-      // Tabel 3 (Jika ada transaksi Kegiatan): Rekap per Acara
-      if (rep.eventRecap && rep.eventRecap.length > 0) {
-        html += '  <div class="card-title" style="margin-bottom:10px;">3. Rekap Khusus Keuangan Kegiatan / Kepanitiaan</div>';
+      // Tabel 3 (Jika ada transaksi Sub-Acara / Kegiatan): Rekap per Acara
+      if (scoped.events && scoped.events.length > 0) {
+        html += '  <div class="card-title" style="margin-bottom:10px;">3. Rekap Khusus Acara / Kepanitiaan</div>';
         html += '  <div class="table-wrap" style="margin-bottom:18px;"><table class="data-table"><thead><tr>';
         html += '    <th>Nama Acara / Kepanitiaan</th><th class="text-right">Transaksi</th><th class="text-right">Pemasukan</th><th class="text-right">Pengeluaran</th><th class="text-right">Selisih Acara</th>';
         html += '  </tr></thead><tbody>';
-        for (var ei = 0; ei < rep.eventRecap.length; ei++) {
-          var er = rep.eventRecap[ei];
+        for (var ei = 0; ei < scoped.events.length; ei++) {
+          var er = scoped.events[ei];
           html += '<tr>';
           html += '  <td style="font-weight:700;">' + escHtml(er.namaKegiatan) + '</td>';
           html += '  <td class="text-right num">' + er.jumlah + '</td>';
@@ -3658,8 +3734,8 @@
       }
 
       // Tabel 4: Detail Transaksi Laporan
-      html += '  <div class="card-title" style="margin-bottom:10px;">Detail Transaksi Periode (' + rep.items.length + ' Catatan)</div>';
-      html += renderTransactionTableHtml(rep.items, false);
+      html += '  <div class="card-title" style="margin-bottom:10px;">Detail Transaksi Periode (' + scoped.items.length + ' Catatan)</div>';
+      html += renderTransactionTableHtml(scoped.items, false);
       html += '</div>';
       return html;
     }
@@ -3739,7 +3815,7 @@
       } catch (e) {}
     }
 
-    // Export PDF Resmi (jsPDF + AutoTable)
+    // Export PDF Resmi (jsPDF + AutoTable) — Mengikuti Filter Jenis Kas
     function exportReportPDF() {
       var rep = APP.lastReportData;
       if (!rep) { showToast('Data laporan belum siap.', 'error'); return; }
@@ -3748,6 +3824,7 @@
         return;
       }
 
+      var scoped = getReportScopedViewData(rep);
       var doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
       // Header Navy Banner + Logo Transparan Resmi FM CASH FLOW
@@ -3766,20 +3843,20 @@
       doc.text('LAPORAN KEUANGAN — FM CASH FLOW', textStartX, 12.5);
       doc.setFontSize(9.5);
       doc.setFont(undefined, 'normal');
-      doc.text('Periode: ' + rep.meta.periodeLabel + '  |  Cakupan: ' + rep.meta.filterKas, textStartX, 19.5);
+      doc.text('Periode: ' + rep.meta.periodeLabel + '  |  Cakupan: ' + scoped.scopeLabel, textStartX, 19.5);
       doc.text(rep.meta.ownerName + '  •  Dicetak: ' + rep.meta.generatedAt, textStartX, 25);
 
       var yPos = 37;
       doc.setTextColor(19, 42, 62);
       doc.setFontSize(11);
       doc.setFont(undefined, 'bold');
-      doc.text('1. Rekapitulasi Seluruh Buku Kas Terpisah & Gabungan', 14, yPos);
+      doc.text(scoped.isSingleKas ? ('1. Ringkasan Buku Kas — ' + scoped.scopeLabel) : '1. Rekapitulasi Seluruh Buku Kas Terpisah & Gabungan', 14, yPos);
 
       var bookBody = [];
-      for (var i = 0; i < rep.bookRecap.length; i++) {
-        var b = rep.bookRecap[i];
+      for (var i = 0; i < scoped.books.length; i++) {
+        var b = scoped.books[i];
         bookBody.push([
-          'Keuangan ' + b.jenisKas,
+          b.label || ('Keuangan ' + b.jenisKas),
           formatRupiah(b.saldoAwal),
           formatRupiah(b.masuk),
           formatRupiah(b.keluar),
@@ -3787,19 +3864,21 @@
           formatRupiah(b.saldoAkhir)
         ]);
       }
-      bookBody.push([
-        'TOTAL GABUNGAN',
-        '-',
-        formatRupiah(rep.summary.grandMasuk),
-        formatRupiah(rep.summary.grandKeluar),
-        formatRupiah(rep.summary.grandSelisih),
-        formatRupiah(rep.summary.totalSaldoGabungan)
-      ]);
+      if (!scoped.isSingleKas) {
+        bookBody.push([
+          'TOTAL GABUNGAN',
+          '-',
+          formatRupiah(rep.summary.grandMasuk),
+          formatRupiah(rep.summary.grandKeluar),
+          formatRupiah(rep.summary.grandSelisih),
+          formatRupiah(rep.summary.totalSaldoGabungan)
+        ]);
+      }
 
       doc.autoTable({
         startY: yPos + 3,
         head: [['Buku Kas', 'Saldo Awal', 'Pemasukan', 'Pengeluaran', 'Selisih', 'Saldo Akhir']],
-        body: bookBody,
+        body: bookBody.length ? bookBody : [[scoped.scopeLabel, 'Rp 0', 'Rp 0', 'Rp 0', 'Rp 0', 'Rp 0']],
         theme: 'grid',
         headStyles: { fillColor: [19, 63, 93], fontSize: 8.5 },
         styles: { fontSize: 8.2, cellPadding: 2.5 },
@@ -3809,14 +3888,16 @@
         }
       });
 
+      var secNo = 2;
       yPos = doc.lastAutoTable.finalY + 9;
       doc.setFontSize(11);
       doc.setFont(undefined, 'bold');
-      doc.text('2. Rekapitulasi per Kategori', 14, yPos);
+      doc.text(secNo + '. Rekapitulasi per Kategori' + (scoped.isSingleKas ? (' (' + scoped.filterKas + ')') : ''), 14, yPos);
+      secNo++;
 
       var catBody = [];
-      for (var c = 0; c < rep.categoryRecap.length; c++) {
-        var cr = rep.categoryRecap[c];
+      for (var c = 0; c < scoped.categories.length; c++) {
+        var cr = scoped.categories[c];
         catBody.push([cr.jenisKas, cr.tipe, cr.kategori, cr.jumlah + ' trx', formatRupiah(cr.total)]);
       }
 
@@ -3830,19 +3911,43 @@
         columnStyles: { 3: { halign: 'right' }, 4: { halign: 'right', fontStyle: 'bold' } }
       });
 
+      if (scoped.events && scoped.events.length > 0) {
+        yPos = doc.lastAutoTable.finalY + 9;
+        if (yPos > 240) { doc.addPage(); yPos = 18; }
+        doc.setFontSize(11);
+        doc.setFont(undefined, 'bold');
+        doc.text(secNo + '. Rekap Acara / Kepanitiaan', 14, yPos);
+        secNo++;
+
+        var evBody = [];
+        for (var e = 0; e < scoped.events.length; e++) {
+          var er = scoped.events[e];
+          evBody.push([er.namaKegiatan, er.jumlah + ' trx', formatRupiah(er.masuk), formatRupiah(er.keluar), formatRupiah(er.selisih)]);
+        }
+        doc.autoTable({
+          startY: yPos + 3,
+          head: [['Nama Acara', 'Transaksi', 'Pemasukan', 'Pengeluaran', 'Selisih']],
+          body: evBody,
+          theme: 'striped',
+          headStyles: { fillColor: [180, 83, 9], fontSize: 8.5 },
+          styles: { fontSize: 8.2, cellPadding: 2.2 },
+          columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right', fontStyle: 'bold' } }
+        });
+      }
+
       yPos = doc.lastAutoTable.finalY + 9;
       if (yPos > 240) { doc.addPage(); yPos = 18; }
       doc.setFontSize(11);
       doc.setFont(undefined, 'bold');
-      doc.text('3. Detail Transaksi (' + rep.items.length + ' Catatan)', 14, yPos);
+      doc.text(secNo + '. Detail Transaksi (' + scoped.items.length + ' Catatan)', 14, yPos);
 
       var trxBody = [];
-      for (var t = 0; t < rep.items.length; t++) {
-        var it = rep.items[t];
+      for (var t = 0; t < scoped.items.length; t++) {
+        var it = scoped.items[t];
         trxBody.push([
           it.id,
           it.tanggal,
-          it.jenisKas + (it.jenisKas === 'Kegiatan' && it.namaKegiatan !== '-' ? ' (' + it.namaKegiatan + ')' : ''),
+          it.jenisKas + (it.namaKegiatan && it.namaKegiatan !== '-' ? ' (' + it.namaKegiatan + ')' : ''),
           it.tipe,
           it.kategori,
           it.keterangan,
@@ -3860,12 +3965,12 @@
         columnStyles: { 6: { halign: 'right', fontStyle: 'bold' } }
       });
 
-      var fileName = 'Laporan_FM_CASH_FLOW_' + getTodayDateStr() + '.pdf';
+      var fileName = 'Laporan_FM_CASH_FLOW' + scoped.fileTag + '_' + getTodayDateStr() + '.pdf';
       doc.save(fileName);
-      showToast('Laporan PDF berhasil diunduh.', 'success');
+      showToast('Laporan PDF (' + scoped.scopeLabel + ') berhasil diunduh.', 'success');
     }
 
-    // Export Excel Multi-Sheet (.xlsx via SheetJS)
+    // Export Excel Multi-Sheet (.xlsx via SheetJS) — Mengikuti Filter Jenis Kas
     function exportReportExcel() {
       var rep = APP.lastReportData;
       if (!rep) { showToast('Data laporan belum siap.', 'error'); return; }
@@ -3874,37 +3979,41 @@
         return;
       }
 
+      var scoped = getReportScopedViewData(rep);
       var wb = XLSX.utils.book_new();
 
-      // Sheet 1: Rekap Gabungan
+      // Sheet 1: Ringkasan Kas (Filtered) atau Rekap Gabungan (Semua)
       var s1 = [
         ['LAPORAN KEUANGAN - FM CASH FLOW'],
         ['Periode', rep.meta.periodeLabel],
+        ['Cakupan', scoped.scopeLabel],
         ['Pemilik', rep.meta.ownerName],
         ['Dicetak', rep.meta.generatedAt],
         [],
         ['Jenis Keuangan', 'Jumlah Trx', 'Saldo Awal (Rp)', 'Pemasukan Periode (Rp)', 'Pengeluaran Periode (Rp)', 'Selisih Periode (Rp)', 'Saldo Akhir Aktual (Rp)']
       ];
-      for (var i = 0; i < rep.bookRecap.length; i++) {
-        var b = rep.bookRecap[i];
-        s1.push(['Keuangan ' + b.jenisKas, b.jumlah, b.saldoAwal, b.masuk, b.keluar, b.selisih, b.saldoAkhir]);
+      for (var i = 0; i < scoped.books.length; i++) {
+        var b = scoped.books[i];
+        s1.push([b.label || ('Keuangan ' + b.jenisKas), b.jumlah, b.saldoAwal, b.masuk, b.keluar, b.selisih, b.saldoAkhir]);
       }
-      s1.push(['TOTAL GABUNGAN', rep.summary.grandJumlah, '', rep.summary.grandMasuk, rep.summary.grandKeluar, rep.summary.grandSelisih, rep.summary.totalSaldoGabungan]);
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s1), 'Rekap Gabungan');
+      if (!scoped.isSingleKas) {
+        s1.push(['TOTAL GABUNGAN', rep.summary.grandJumlah, '', rep.summary.grandMasuk, rep.summary.grandKeluar, rep.summary.grandSelisih, rep.summary.totalSaldoGabungan]);
+      }
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s1), scoped.isSingleKas ? 'Ringkasan Kas' : 'Rekap Gabungan');
 
       // Sheet 2: Rekap Kategori
       var s2 = [['Buku Kas', 'Tipe', 'Kategori', 'Jumlah Transaksi', 'Total Nominal (Rp)']];
-      for (var c = 0; c < rep.categoryRecap.length; c++) {
-        var cr = rep.categoryRecap[c];
+      for (var c = 0; c < scoped.categories.length; c++) {
+        var cr = scoped.categories[c];
         s2.push([cr.jenisKas, cr.tipe, cr.kategori, cr.jumlah, cr.total]);
       }
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s2), 'Rekap Kategori');
 
       // Sheet 3: Rekap Acara Kegiatan (jika ada)
-      if (rep.eventRecap && rep.eventRecap.length > 0) {
+      if (scoped.events && scoped.events.length > 0) {
         var s3 = [['Nama Acara / Kepanitiaan', 'Jumlah Trx', 'Pemasukan (Rp)', 'Pengeluaran (Rp)', 'Selisih (Rp)']];
-        for (var e = 0; e < rep.eventRecap.length; e++) {
-          var er = rep.eventRecap[e];
+        for (var e = 0; e < scoped.events.length; e++) {
+          var er = scoped.events[e];
           s3.push([er.namaKegiatan, er.jumlah, er.masuk, er.keluar, er.selisih]);
         }
         XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s3), 'Rekap Kegiatan');
@@ -3912,15 +4021,15 @@
 
       // Sheet 4: Detail Transaksi
       var s4 = [['Kode Transaksi', 'Tanggal', 'Waktu Catat', 'Buku Kas', 'Nama Kegiatan', 'Tipe', 'Kategori', 'Nominal (Rp)', 'Keterangan', 'Link Bukti Drive', 'Sumber Input']];
-      for (var t = 0; t < rep.items.length; t++) {
-        var it = rep.items[t];
+      for (var t = 0; t < scoped.items.length; t++) {
+        var it = scoped.items[t];
         s4.push([it.id, it.tanggal, it.waktuCatat, it.jenisKas, it.namaKegiatan, it.tipe, it.kategori, it.nominal, it.keterangan, it.linkBukti, it.sumber]);
       }
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s4), 'Detail Transaksi');
 
-      var fileName = 'Laporan_FM_CASH_FLOW_' + getTodayDateStr() + '.xlsx';
+      var fileName = 'Laporan_FM_CASH_FLOW' + scoped.fileTag + '_' + getTodayDateStr() + '.xlsx';
       XLSX.writeFile(wb, fileName);
-      showToast('Laporan Excel (.xlsx) berhasil diunduh.', 'success');
+      showToast('Laporan Excel (' + scoped.scopeLabel + ') berhasil diunduh.', 'success');
     }
 
     // ========================================================================
